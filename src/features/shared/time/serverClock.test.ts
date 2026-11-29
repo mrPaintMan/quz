@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { offsetFromSamples, serverNow, setServerClockOffset } from "./serverClock";
+import { serverClockChanges, serverNow, setServerClockOffset, subscribeToServerClock } from "./serverClock";
 
 describe("serverNow", () => {
   afterEach(() => {
@@ -16,19 +16,20 @@ describe("serverNow", () => {
   });
 });
 
-describe("offsetFromSamples", () => {
-  it("takes the server's reading as the middle of the round trip", () => {
-    // Asked at 1 000 and answered at 1 200 on this device, the server read 31 100: 30 s ahead.
-    expect(offsetFromSamples([{ sentAt: 1_000, serverTime: 31_100, receivedAt: 1_200 }])).toBe(30_000);
-  });
+describe("subscribeToServerClock", () => {
+  afterEach(() => setServerClockOffset(0));
 
-  it("trusts the quickest round trip, the one least held up on the way", () => {
-    const slow = { sentAt: 0, serverTime: 5_000, receivedAt: 4_000 };
-    const quick = { sentAt: 10_000, serverTime: 10_050, receivedAt: 10_100 };
-    expect(offsetFromSamples([slow, quick])).toBe(0);
-  });
-
-  it("has nothing to say without a reading", () => {
-    expect(offsetFromSamples([])).toBeNull();
+  it("announces a change big enough to see, not a small adjustment", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToServerClock(listener);
+    const before = serverClockChanges();
+    setServerClockOffset(400);
+    expect(listener).not.toHaveBeenCalled();
+    setServerClockOffset(-30_000);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(serverClockChanges()).toBe(before + 1);
+    unsubscribe();
+    setServerClockOffset(0);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

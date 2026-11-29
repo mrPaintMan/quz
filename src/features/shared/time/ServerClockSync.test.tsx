@@ -48,6 +48,13 @@ describe("ServerClockSync", () => {
     expect(serverNow()).toBe(98_000);
   });
 
+  it("waits for a measurement still under way, as on a phone that was offline, before the next", async () => {
+    readServerTime.mockImplementation(() => new Promise<number>(() => {}));
+    render(<ServerClockSync />);
+    await act(async () => vi.advanceTimersByTime(30 * 60_000));
+    expect(readServerTime).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a measurement that finishes after the page is gone, and stops measuring", async () => {
     let answer: (time: number) => void = () => {};
     readServerTime.mockImplementation(() => new Promise<number>((resolve) => (answer = resolve)));
