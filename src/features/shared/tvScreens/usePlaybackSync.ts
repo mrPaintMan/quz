@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playback } from "@convex/games/playback";
 import { playbackPositionMs } from "@/domain/playback/playbackPositionMs";
+import { serverNow } from "@/features/shared/time/serverClock";
 
 // Keeps an audio or video element where the hosts' playback says. Browsers refuse to play sound
 // on a page nobody has clicked; then `blocked` is true, and calling `sync` from a click plays it.
@@ -26,7 +27,7 @@ export function usePlaybackSync<E extends HTMLMediaElement>(playback: Playback |
       pausedAtMs.current = current.positionMs;
       return;
     }
-    element.currentTime = (pausedAtMs.current ?? playbackPositionMs(current, Date.now())) / 1000;
+    element.currentTime = (pausedAtMs.current ?? playbackPositionMs(current, serverNow())) / 1000;
     element.play().then(
       () => {
         pausedAtMs.current = null;
