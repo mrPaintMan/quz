@@ -49,6 +49,9 @@ export type AnsweringRules<T extends AnsweredType, Shown, Revealed> = {
   scoredByHand?: boolean;
   // Whether the team sends its answer by pulling the emergency brake, a trip's guess (D63).
   sendsWithBrake?: boolean;
+  // Whether the answer is never sent, only locked as it stands when the time is out or the hosts
+  // move on, such as a list the team adds to until then (D80).
+  lockedByTime?: boolean;
   // What the server sets on an answer from where the question's film is, as a trip's brake; a
   // draft is stamped too, so a phone can't set it (D63).
   stamp?: (answer: AnswerOf<T>, film: FilmPosition, isSending: boolean) => AnswerOf<T>;

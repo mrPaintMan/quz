@@ -34,6 +34,8 @@ const listReview: TypedReview<ContentOf<"list">, AnswerOf<"list">> = {
 
 export const listAnswering: AnsweringRules<"list", ListShown, ListRevealed> = {
   show: () => ({ type: "list" }),
+  // The team adds answers until the time is out; what it has then is its answer (D80).
+  lockedByTime: true,
   reveal: (content, graded) => {
     const items = graded ? rightItems(listReview, content, graded.answers, graded.verdicts) : [];
     const given = new Set(items.map((item) => normalizeForComparison(item.name)));

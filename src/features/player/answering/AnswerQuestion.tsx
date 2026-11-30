@@ -6,7 +6,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { AnswerContent } from "@convex/answers/answerContent";
 import { Button } from "@/components/ui/button";
-import { isAnswerComplete, sendsWithBrake, startingAnswerOf, type ShownQuestion } from "@/domain/answering/registry";
+import { isAnswerComplete, lockedByTime, sendsWithBrake, startingAnswerOf, type ShownQuestion } from "@/domain/answering/registry";
 import { describeActionError } from "@/features/shared/errors/describeActionError";
 import type { ImageUrls } from "@/features/shared/questionDisplays/QuestionDisplayProps";
 import { answerInputs } from "./registry";
@@ -75,6 +75,8 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
   if (saved === undefined || Input === null) return null;
   // A trip's guess is sent by the emergency brake in its own input, which shows its own states (D63).
   const sendsItself = sendsWithBrake(shown.type);
+  // A list is never sent: what the team has when the time is out is its answer (D80).
+  const isLockedByTime = lockedByTime(shown.type);
   const isLocked = saved?.isLocked ?? false;
   // Locked on the server with nothing saved, the team has no answer, whatever this phone still holds;
   // out of time on this phone only, a draft just changed may still be saved within the grace (D41).
@@ -100,7 +102,8 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
         disabled={isLocked || isClosedForSending}
         onChange={(next) => {
           setDraft(next);
-          if (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS) drafts.saveNow(next);
+          // A list has nothing to send, so each change is saved at once, ready for the hosts' Nästa (D80).
+          if (isLockedByTime || (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS)) drafts.saveNow(next);
           else drafts.schedule(next);
         }}
         onSend={(content) => void send(content)}
@@ -118,6 +121,10 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
           <p aria-live="polite" className="text-center text-lg font-semibold">
             Inget svar sparades.
           </p>
+        ) : isLockedByTime ? (
+          !isClosedForSending && (
+            <p className="text-sm text-muted-foreground">{secondsLeft === null ? "Svaren låses när frågan stängs." : "Svaren låses när tiden är ute."}</p>
+          )
         ) : (
           !sendsItself && (
           <>

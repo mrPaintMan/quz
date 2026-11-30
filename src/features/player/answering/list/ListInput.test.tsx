@@ -81,6 +81,31 @@ describe("ListInput", () => {
     expect(screen.queryByLabelText("Nytt svar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ta bort Oslo" })).not.toBeInTheDocument();
     expect(screen.getByText("1 svar")).toBeInTheDocument();
-    expect(screen.queryByText("Bara tillagda svar räknas.")).not.toBeInTheDocument();
+  });
+
+  it("adds what is still typed when the input closes, as the time runs out (D80)", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<ListInput shown={shown} answer={{ type: "list", items: ["Rudolf"] }} imageUrls={{}} disabled={false} onChange={onChange} />);
+    await userEvent.type(screen.getByLabelText("Nytt svar"), " Comet ");
+    rerender(<ListInput shown={shown} answer={{ type: "list", items: ["Rudolf"] }} imageUrls={{}} disabled onChange={onChange} />);
+    expect(onChange).toHaveBeenLastCalledWith({ type: "list", items: ["Rudolf", "Comet"] });
+  });
+
+  it("adds nothing when the input closes on an empty field or one already listed", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<ListInput shown={shown} answer={{ type: "list", items: ["Rudolf"] }} imageUrls={{}} disabled={false} onChange={onChange} />);
+    await userEvent.type(screen.getByLabelText("Nytt svar"), "rudolf");
+    rerender(<ListInput shown={shown} answer={{ type: "list", items: ["Rudolf"] }} imageUrls={{}} disabled onChange={onChange} />);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("empties the field once the answer it held is added at time out, so more time starts clean", async () => {
+    const onChange = vi.fn();
+    const props = { shown, imageUrls: {}, onChange };
+    const { rerender } = render(<ListInput {...props} answer={null} disabled={false} />);
+    await userEvent.type(screen.getByLabelText("Nytt svar"), "Comet");
+    rerender(<ListInput {...props} answer={null} disabled />);
+    rerender(<ListInput {...props} answer={{ type: "list", items: ["Comet"] }} disabled={false} />);
+    expect(screen.getByLabelText("Nytt svar")).toHaveValue("");
   });
 });

@@ -3,7 +3,7 @@ import { sendsWithBrake } from "@/domain/answering/registry";
 import type { Timer } from "@convex/games/timer";
 import type { ShownMedia } from "@convex/media/linkScreenMedia";
 import type { ScreenView } from "@/domain/screenSequence/describeScreen";
-import { answerPlacesMedia, RevealedAnswerDisplay, ShownQuestionDisplay } from "@/features/shared/questionDisplays/QuestionDisplay";
+import { answerPlacesMedia, RevealedAnswerDisplay, ShownQuestionDisplay, showsBesidePicture } from "@/features/shared/questionDisplays/QuestionDisplay";
 import { TvDecor } from "@/features/shared/julquiz/TvDecor";
 import type { ImageUrls } from "@/features/shared/questionDisplays/QuestionDisplayProps";
 import type { TeamScore } from "@/features/shared/scores/useScores";
@@ -81,7 +81,11 @@ function ScreenContent(props: TvScreenProps & { isChristmas: boolean }) {
       return <RulesScreen {...view} />;
     case "roundIntro":
       return <TvFrame eyebrow={roundLabel(view.roundNumber)} title={view.title} centered />;
-    case "question":
+    case "question": {
+      const shownDisplay = view.shown && <ShownQuestionDisplay shown={view.shown} imageUrls={imageUrls} />;
+      // A picture with options or a list beside it gets half the width at full height, rather than
+      // what is left above them (D80).
+      const isBeside = media?.kind === "image" && view.shown !== null && showsBesidePicture(view.shown);
       return (
         // An activity's title stands centred, unless a picture or clip needs the room.
         <TvFrame
@@ -91,8 +95,19 @@ function ScreenContent(props: TvScreenProps & { isChristmas: boolean }) {
           corner={<TvTimer timer={timer} />}
           centered={!view.answeredInApp && !media}
         >
-          {mediaArea}
-          {view.shown && <ShownQuestionDisplay shown={view.shown} imageUrls={imageUrls} />}
+          {isBeside ? (
+            <div data-beside="" className="flex min-h-0 flex-1 gap-[3cqw]">
+              <div className="flex min-h-0 w-[46%] shrink-0 items-center justify-center">
+                <TvMedia media={media} playback={playback} silent={silent} />
+              </div>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center">{shownDisplay}</div>
+            </div>
+          ) : (
+            <>
+              {mediaArea}
+              {shownDisplay}
+            </>
+          )}
           {view.shown && answeredCount !== null && (
             // A trip's guess is sent by pulling the brake (D63).
             // On a Julquiz it keeps clear of the pine in the lower left corner (D78).
@@ -100,6 +115,7 @@ function ScreenContent(props: TvScreenProps & { isChristmas: boolean }) {
           )}
         </TvFrame>
       );
+    }
     case "answer": {
       // The question's picture stays on its question: the answer screen has the room for the
       // answer (D78). A sound or a clip may still be needed, such as a song to name.
