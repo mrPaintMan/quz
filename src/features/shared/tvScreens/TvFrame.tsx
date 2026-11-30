@@ -32,14 +32,14 @@ export function TvFrame({ eyebrow, title, description = "", corner, centered = f
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[3cqw] px-[5cqw] py-[3cqw]">
-      <header className={`flex flex-col gap-[0.5cqw] ${titleCentered ? "items-center text-center" : ""}`}>
+    <div className="flex min-h-0 flex-1 flex-col gap-[3cqw] px-[5cqw] pt-[4.5cqw] pb-[3cqw]">
+      <header className={`flex flex-col gap-[0.1cqw] ${titleCentered ? "items-center text-center" : ""}`}>
         {eyebrow && title !== undefined && <p className="text-[1.6cqw] text-muted-foreground">{eyebrow}</p>}
         {title === undefined ? (
           <h1 className="text-[1.6cqw] font-normal text-muted-foreground">{eyebrow}</h1>
         ) : (
           <div className={`flex items-start gap-[3cqw] ${titleCentered ? "justify-center" : "justify-between"}`}>
-            <h1 className="text-[5cqw] leading-none font-bold tracking-tight">{title}</h1>
+            <h1 className="text-[4.4cqw] leading-none font-bold tracking-tight">{title}</h1>
             {corner}
           </div>
         )}

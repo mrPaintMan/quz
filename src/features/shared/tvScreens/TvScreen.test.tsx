@@ -68,9 +68,28 @@ describe("TvScreen", () => {
     expect(screen.getByRole("timer")).toHaveTextContent("0:42");
   });
 
-  it.each([question, answer])("shows the picture on the %o screen", (view) => {
-    renderView(view, { media: image });
+  it("shows the picture on the question screen", () => {
+    renderView(question, { media: image });
     expect(screen.getByRole("presentation")).toHaveAttribute("src", image.url);
+  });
+
+  it("leaves the picture off the answer screen, for the answer's room (D78)", () => {
+    renderView(answer, { media: image });
+    expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+    const revealed = { type: "mapPin" as const, initialView: { center: { lat: 62, lng: 15 }, zoom: 4 }, target: null, radiusMeters: null, pins: [] };
+    renderView({ ...answer, revealed } as ScreenView, { media: image });
+    expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+  });
+
+  it("keeps a sound on the answer screen", () => {
+    const { container } = renderView(answer, { media: { kind: "audio", url: "https://example.com/sang.mp3" } });
+    expect(container.querySelector("audio")).toBeInTheDocument();
+  });
+
+  it("moves the answer count clear of the corner pine on a Julquiz (D78)", () => {
+    const shown = { type: "multipleChoice" as const, options: [{ text: "Sverige", imageId: null }] };
+    renderView({ ...question, shown } as ScreenView, { answeredCount: 1, isChristmas: true });
+    expect(screen.getByText("1 av 2 lag har svarat")).toHaveClass("pl-[7cqw]");
   });
 
   it("shows no media area without media", () => {

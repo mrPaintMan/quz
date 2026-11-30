@@ -234,6 +234,9 @@ Found on the family's dry run: the admin's countdown ran 30 seconds or more ahea
 **D77 · The Julquiz decorations lie under everything, and Rita's drawings grow** (2026-11-30)
 After the family's dry run, where the decorations threw screens off. Reopens D75's room at the top and bottom of a Julquiz screen: a screen is laid out exactly as without the decorations, and they lie under its content, which may cover them. Rita's answer screen, whose drawings were small with large names, now puts up to four drawings in one row and more in two (four and four for eight teams, six and six for twelve), each paper as large as the height under the prompt allows, with the team's name smaller (1.3 rather than 1.8 cqw) and cut short when long. Every screen of a simulated night with eight teams, a picture on each question and Julquiz on was put in a numbered gallery for the user to review.
 
+**D78 · Answer screens without the question's picture, and a calmer title** (2026-11-30)
+From the user's review of the simulated night. An answer screen no longer shows the question's picture, everywhere: the answer has the room, such as Rita's drawings or Kartnål's map, which loses the picture D66 put beside it; a sound or a clip still plays there, as a song to name may be needed. On every screen with a title at the top, the line above the title ("Omgång 2 · Fråga 1") has more room above it (4.5 rather than 3 cqw) and sits closer to the title (0.1 rather than 0.5 cqw), and the title is a little smaller (4.4 rather than 5 cqw). On a Julquiz, "5 av 8 lag har svarat" moves 7 cqw to the right, clear of the pine in the lower left corner.
+
 ## Open questions
 
 - [ ] Convex document store fine, or Postgres (Supabase) with a keep-alive? (Leaning Convex, see D2.)

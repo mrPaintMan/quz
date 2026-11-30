@@ -95,21 +95,29 @@ function ScreenContent(props: TvScreenProps & { isChristmas: boolean }) {
           {view.shown && <ShownQuestionDisplay shown={view.shown} imageUrls={imageUrls} />}
           {view.shown && answeredCount !== null && (
             // A trip's guess is sent by pulling the brake (D63).
-            <p className="mt-auto shrink-0 text-[2cqw] text-muted-foreground">{`${answeredCount} av ${teams.length} lag har ${sendsWithBrake(view.shown.type) ? "bromsat" : "svarat"}`}</p>
+            // On a Julquiz it keeps clear of the pine in the lower left corner (D78).
+            <p className={`mt-auto shrink-0 text-[2cqw] text-muted-foreground ${isChristmas ? "pl-[7cqw]" : ""}`}>{`${answeredCount} av ${teams.length} lag har ${sendsWithBrake(view.shown.type) ? "bromsat" : "svarat"}`}</p>
           )}
         </TvFrame>
       );
     case "answer": {
+      // The question's picture stays on its question: the answer screen has the room for the
+      // answer (D78). A sound or a clip may still be needed, such as a song to name.
+      const answerMedia = media?.kind === "image" ? null : media;
       const placesMedia = view.revealed !== null && answerPlacesMedia(view.revealed.type);
       return (
         <TvFrame eyebrow={screenEyebrow(view)} title={view.prompt} description={view.description}>
-          {/* A type that places the picture itself, such as beside a map, gets it there instead (D66). */}
-          {!placesMedia && mediaArea}
+          {/* A type that places the clip itself, such as beside a map, gets it there instead (D66). */}
+          {!placesMedia && answerMedia && (
+            <div className="flex min-h-0 flex-1 items-center justify-center">
+              <TvMedia media={answerMedia} playback={playback} silent={silent} />
+            </div>
+          )}
           {view.revealed && (
             <RevealedAnswerDisplay
               revealed={view.revealed}
               imageUrls={imageUrls}
-              media={placesMedia && media ? <TvMedia media={media} playback={playback} silent={silent} /> : undefined}
+              media={placesMedia && answerMedia ? <TvMedia media={answerMedia} playback={playback} silent={silent} /> : undefined}
             />
           )}
         </TvFrame>
