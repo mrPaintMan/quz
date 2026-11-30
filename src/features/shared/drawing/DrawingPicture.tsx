@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 import type { AnswerOf } from "@convex/answers/answerContent";
 import { PAPER_HEX, penHex, type PenColour } from "./penColours";
 
@@ -26,15 +26,22 @@ export function StrokePath({ points, colour }: { points: number[]; colour: PenCo
   return <path d={strokePath(points)} fill="none" stroke={penHex(colour)} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
-// A team's drawing on white paper, the same on the phone and the TV at any size.
+// A team's drawing on white paper, the same on the phone and the TV at any size. The strokes are
+// kept to the paper, so a rub into a corner can't paint over its rounded edge (D83).
 export function DrawingPicture({ strokes, label, ...props }: { strokes: Stroke[]; label: string } & SVGProps<SVGSVGElement>) {
+  const paperId = `paper-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`} role="img" aria-label={label} {...props}>
+      <clipPath id={paperId}>
+        <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} rx={8} />
+      </clipPath>
       <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} rx={8} fill={PAPER_HEX} />
-      {strokes.map((stroke, index) => (
-        <StrokePath key={index} points={stroke.points} colour={stroke.colour} />
-      ))}
-      {props.children}
+      <g clipPath={`url(#${paperId})`}>
+        {strokes.map((stroke, index) => (
+          <StrokePath key={index} points={stroke.points} colour={stroke.colour} />
+        ))}
+        {props.children}
+      </g>
     </svg>
   );
 }
