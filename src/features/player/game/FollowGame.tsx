@@ -13,6 +13,7 @@ import { QuestionResult } from "@/features/player/results/QuestionResult";
 import type { ImageUrls } from "@/features/shared/questionDisplays/QuestionDisplayProps";
 import { TeamDot } from "@/features/shared/teams/TeamDot";
 import { timeLeftText } from "@/features/shared/timer/timeLeftText";
+import { useIsTimeOut } from "@/features/shared/timer/useIsTimeOut";
 import { useSecondsLeft } from "@/features/shared/timer/useSecondsLeft";
 import { phoneScreenText } from "./phoneScreenText";
 
@@ -36,6 +37,7 @@ type FollowGameProps = {
 // the team's own answer with what scored lit up, in place of the usual line (D58, D59).
 export function FollowGame({ team, points, screen, view, imageUrls, timer, isQuestionClosed, isQuestionLocked, film = null }: FollowGameProps) {
   const secondsLeft = useSecondsLeft(timer);
+  const isTimeOut = useIsTimeOut(timer);
   const shown = view.kind === "question" ? view.shown : null;
   const isAnswering = shown !== null && screen.kind === "question" && !isQuestionClosed;
   // Once the question is locked no answer can count, so its clock stops showing.
@@ -71,6 +73,7 @@ export function FollowGame({ team, points, screen, view, imageUrls, timer, isQue
             secondsLeft={secondsLeft}
             film={film}
             isQuestionLocked={isQuestionLocked}
+            isTimeOut={isTimeOut}
           />
         </>
       ) : (

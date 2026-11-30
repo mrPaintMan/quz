@@ -205,7 +205,7 @@ describe("AnswerQuestion", () => {
   describe("an answer made by moving (D81)", () => {
     const pairs = { type: "match" as const, left: ["Ensam hemma"], right: ["1990"] };
     const pair = { type: "match", rightByLeft: ["1990"] };
-    const renderPairs = (props: { secondsLeft: number | null; isQuestionLocked?: boolean }) => (
+    const renderPairs = (props: { secondsLeft: number | null; isQuestionLocked?: boolean; isTimeOut?: boolean }) => (
       <AnswerQuestion teamId={teamId} questionId={questionId} shown={pairs} imageUrls={{}} {...props} />
     );
     const makePair = async () => {
@@ -215,7 +215,9 @@ describe("AnswerQuestion", () => {
 
     it("saves each move at once, without waiting for a pause", async () => {
       render(renderPairs({ secondsLeft: 30 }));
-      await makePair();
+      // Clicked without stepping the clock, so a save waiting for the pause wouldn't have gone yet.
+      await userEvent.setup({ advanceTimers: () => {} }).click(screen.getByRole("button", { name: "Lista A: Ensam hemma" }));
+      await userEvent.setup({ advanceTimers: () => {} }).click(screen.getByRole("button", { name: "Lista B: 1990" }));
       expect(mutations.saveAnswerDraft).toHaveBeenCalledWith({ teamId, questionId, content: pair });
     });
 
@@ -228,9 +230,20 @@ describe("AnswerQuestion", () => {
       expect(screen.getByRole("button", { name: "Lista A: Ensam hemma" })).toBeDisabled();
     });
 
-    it("can't be sent once the time is out, as sending would come too late", () => {
+    it("offers no sending once the time is out, saying the answer locks as it stands", () => {
       render(renderPairs({ secondsLeft: 0 }));
-      expect(screen.getByRole("button", { name: "Skicka svar" })).toBeDisabled();
+      expect(screen.queryByRole("button", { name: "Skicka svar" })).not.toBeInTheDocument();
+      expect(screen.getByText("Tiden är ute. Svaret låses som det ligger.")).toBeInTheDocument();
+    });
+
+    it("closes when the server takes no more answers, though its lock hasn't come", () => {
+      render(renderPairs({ secondsLeft: 0, isTimeOut: true }));
+      expect(screen.getByRole("button", { name: "Lista A: Ensam hemma" })).toBeDisabled();
+    });
+
+    it("says no answer was saved when the server's time ran out with nothing saved", () => {
+      render(renderPairs({ secondsLeft: 0, isTimeOut: true }));
+      expect(screen.getByText("Inget svar sparades.")).toBeInTheDocument();
     });
   });
 });
