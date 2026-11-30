@@ -18,6 +18,17 @@ describe("DrawingPicture", () => {
     render(<DrawingPicture strokes={[{ colour: "red", points: [0, 0, 1, 1] }]} label="Röda lagets teckning" />);
     const picture = screen.getByRole("img", { name: "Röda lagets teckning" });
     expect(picture.querySelector("path")).toHaveAttribute("stroke", "#d62f2f");
-    expect(picture.querySelector("rect")).toHaveAttribute("fill", "#ffffff");
+    expect(picture.querySelector(":scope > rect")).toHaveAttribute("fill", "#ffffff");
+  });
+
+  it("draws the eraser's rubs as wide bands of paper over the ink (D83)", () => {
+    render(<DrawingPicture strokes={[{ colour: "red", points: [0, 0, 1, 1] }, { colour: "eraser", points: [0, 1, 1, 0] }]} label="Teckning" />);
+    const [ink, rub] = screen.getByRole("img", { name: "Teckning" }).querySelectorAll("path");
+    expect(ink).toHaveAttribute("stroke-width", "5");
+    expect(rub).toHaveAttribute("stroke", "#ffffff");
+    expect(rub).toHaveAttribute("stroke-width", "24");
+    // Kept to the paper, so a rub can't square off its rounded corners.
+    const paper = rub.closest("g")!.getAttribute("clip-path")!.slice(5, -1);
+    expect(document.getElementById(paper)?.tagName).toBe("clipPath");
   });
 });

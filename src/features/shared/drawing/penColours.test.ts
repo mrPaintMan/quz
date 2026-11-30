@@ -9,5 +9,6 @@ describe("penColours", () => {
   it("gives a pen's ink, falling back to black", () => {
     expect(penHex("blue")).toBe("#2f62d6");
     expect(penHex("gold" as never)).toBe("#1f1a24");
+    expect(penHex("eraser")).toBe("#ffffff");
   });
 });
