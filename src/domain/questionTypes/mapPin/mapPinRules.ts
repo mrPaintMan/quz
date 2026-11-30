@@ -1,8 +1,11 @@
 import type { ContentOf } from "@convex/questions/questionContent";
 import type { Coordinates } from "@convex/questions/types/mapPin/mapPinContent";
+import { highestPoints } from "@/domain/questionTypes/highestPoints";
 import { problemIf } from "@/domain/questionTypes/problemIf";
-import { problemIfNotPositive } from "@/domain/questionTypes/problemIfNotPositive";
 import type { QuestionTypeRules } from "@/domain/questionTypes/questionTypeRules";
+import { findRankProblems } from "@/domain/questionTypes/rankScoring";
+import { DEFAULT_RANK_POINTS } from "@/domain/scoring/pointsByCloseness";
+import { pointsByRankOf } from "./pointsByRankOf";
 
 type MapPinContent = ContentOf<"mapPin">;
 
@@ -27,15 +30,13 @@ export const mapPinRules: QuestionTypeRules<MapPinContent> = {
   createEmptyContent: () => ({
     type: "mapPin",
     target: null,
-    radiusMeters: 50_000,
-    points: 1,
+    pointsByRank: DEFAULT_RANK_POINTS,
     initialView: { center: SWEDEN, zoom: 4 },
   }),
-  maxPoints: (content) => content.points,
+  maxPoints: (content) => highestPoints(pointsByRankOf(content)),
   findProblems: (content) => [
     ...problemIf(content.target === null || !isOnEarth(content.target), "Placera målet på kartan."),
-    ...problemIfNotPositive(content.radiusMeters, "Radien måste vara större än 0."),
-    ...problemIfNotPositive(content.points),
+    ...findRankProblems(pointsByRankOf(content)),
     ...problemIf(!isOnEarth(content.initialView.center), "Välj var kartan ska börja."),
     ...problemIf(!isValidZoom(content.initialView.zoom), `Välj en zoomnivå mellan ${MAP_ZOOM.min} och ${MAP_ZOOM.max}.`),
   ],

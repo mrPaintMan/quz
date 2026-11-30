@@ -9,7 +9,7 @@ import { glowDelay, PartEnd, resultClass } from "@/features/player/results/resul
 import { TeamDot } from "@/features/shared/teams/TeamDot";
 import { TEAM_COLOUR_HEX } from "@/features/shared/teams/teamColourStyles";
 
-// The same map as the TV's answer: the right place in gold with its radius, every team's pin in its
+// The same map as the TV's answer: the right place in gold, every team's pin in its
 // colour, the team's own larger and always in its colour, free to move around (D60, D67). Below,
 // the team's pin lit with its points when it scored, red when not, with how far off it was.
 export function MapPinResult({ shown, answer, outcome, revealed, teamId }: ResultViewProps<"mapPin">) {
@@ -31,8 +31,6 @@ export function MapPinResult({ shown, answer, outcome, revealed, teamId }: Resul
         view={view}
         onViewChange={setView}
         markers={markers}
-        radiusMeters={revealed?.radiusMeters ?? null}
-        circleAt={revealed?.target ?? null}
         centerPin={false}
         fitToMarkers
         className="h-[45svh] min-h-64"

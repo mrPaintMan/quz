@@ -14,7 +14,7 @@ export function MapPinQuestion() {
   return null;
 }
 
-// The right place with its scoring radius in gold, every team's pin in its colour, the map zoomed to
+// The right place in gold, every team's pin in its colour, the map zoomed to
 // show them all and taking most of the screen; beside it the question's picture, if any, over the
 // teams from most points and closest, each with how far off it was (D60, D66).
 export function MapPinAnswer({ revealed, media }: RevealedDisplayProps<"mapPin">) {
@@ -28,8 +28,6 @@ export function MapPinAnswer({ revealed, media }: RevealedDisplayProps<"mapPin">
         label="Rätt plats och lagens nålar"
         view={revealed.initialView}
         onViewChange={() => undefined}
-        radiusMeters={revealed.radiusMeters}
-        circleAt={revealed.target}
         markers={markers}
         centerPin={false}
         fitToMarkers

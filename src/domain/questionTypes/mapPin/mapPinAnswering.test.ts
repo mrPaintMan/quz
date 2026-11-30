@@ -6,7 +6,8 @@ import { mapPinAnswering } from "./mapPinAnswering";
 const stockholm = { lat: 59.3293, lng: 18.0686 };
 const uppsala = { lat: 59.8586, lng: 17.6389 };
 const gothenburg = { lat: 57.7089, lng: 11.9746 };
-const content: ContentOf<"mapPin"> = { type: "mapPin", target: stockholm, radiusMeters: 100_000, points: 3, initialView: { center: { lat: 62, lng: 15 }, zoom: 4 } };
+const malmo = { lat: 55.605, lng: 13.0038 };
+const content: ContentOf<"mapPin"> = { type: "mapPin", target: stockholm, pointsByRank: [3, 1], initialView: { center: { lat: 62, lng: 15 }, zoom: 4 } };
 const pinned = (pin: { lat: number; lng: number } | null) => ({ type: "mapPin" as const, pin });
 
 describe("mapPinAnswering", () => {
@@ -23,11 +24,22 @@ describe("mapPinAnswering", () => {
     expect(mapPinAnswering.isComplete(shown, pinned({ lat: 95, lng: 0 }))).toBe(false);
   });
 
-  it("scores a pin within the radius, and says how far off each pin was", () => {
-    const outcomes = mapPinAnswering.outcomes(content, [pinned(uppsala), pinned(gothenburg), pinned(null)]);
-    expect(pointsOf(outcomes)).toEqual([3, 0, 0]);
-    expect(outcomes[0].parts[0]).toEqual({ label: "", given: "64 km från rätt plats", result: "right", correct: "", points: 3 });
-    expect(outcomes[1].parts[0].given).toBe("397 km från rätt plats");
+  it("gives the closest pins their place's points, as Närmast vinner does (D85), and says how far off each was", () => {
+    const outcomes = mapPinAnswering.outcomes(content, [pinned(gothenburg), pinned(uppsala), pinned(malmo), pinned(null)]);
+    expect(pointsOf(outcomes)).toEqual([1, 3, 0, 0]);
+    expect(outcomes[1].parts[0]).toEqual({ label: "", given: "64 km från rätt plats", result: "right", correct: "", points: 3 });
+    expect(outcomes[2].parts[0]).toMatchObject({ result: "wrong", points: 0 });
+    expect(outcomes[0].parts[0].given).toBe("397 km från rätt plats");
+  });
+
+  it("lets two pins on the same spot share a place", () => {
+    expect(pointsOf(mapPinAnswering.outcomes(content, [pinned(uppsala), pinned(uppsala), pinned(gothenburg)]))).toEqual([3, 3, 0]);
+  });
+
+  it("scores nothing on a question still scored by a radius, or without a target", () => {
+    const { pointsByRank: _, ...radius } = { ...content, radiusMeters: 100_000, points: 3 };
+    expect(pointsOf(mapPinAnswering.outcomes(radius, [pinned(uppsala)]))).toEqual([0]);
+    expect(mapPinAnswering.outcomes({ ...content, target: null }, [pinned(uppsala)])[0]).toMatchObject({ points: 0, parts: [{ given: "" }] });
   });
 
   it("reveals the target and every team's pin, most points first and then the closest", () => {
@@ -37,10 +49,10 @@ describe("mapPinAnswering", () => {
       { _id: "t3", name: "Gröna", colour: "green" as const },
     ];
     const revealed = mapPinAnswering.reveal(content, { answers: [pinned(gothenburg), pinned(uppsala), pinned(null)], verdicts: [], teams });
-    expect(revealed).toMatchObject({ target: stockholm, radiusMeters: 100_000, initialView: content.initialView });
+    expect(revealed).toEqual(expect.objectContaining({ target: stockholm, initialView: content.initialView }));
     expect(revealed.pins.map(({ name, points }) => [name, points])).toEqual([
       ["Blå", 3],
-      ["Röda", 0],
+      ["Röda", 1],
     ]);
     expect(revealed.pins[0]).toMatchObject({ teamId: "t2", colour: "blue", pin: uppsala });
   });

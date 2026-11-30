@@ -45,7 +45,7 @@ Run after the change that needs them reaches each deployment, then delete the fu
 
 Run one with `npx convex run --prod <module>:<function> '<args>'`, or without `--prod` for the dev deployment. A paginated one takes `{"paginationOpts":{"numItems":100,"cursor":null}}` and is run again with each answer's `continueCursor` until it answers `isDone: true`.
 
-None pending.
+Pending: `questions/migrateMapPinScoring:migrateMapPinScoring` (D85), paginated, on dev and on production. It starts every map question saved with a radius over as Närmast vinner with 3, 2 and 1 points. Then narrow `pointsByRank` to required in `mapPinContent`, drop `radiusMeters` and `points` there, and delete the migration and `pointsByRankOf`.
 
 Done: `migratePaSparetClues` (D30) on 2026-10-19, on dev and production; it turned one trip on each into five plain-text clues, and the clue schema was then narrowed and the migration deleted. `migrateMissingNumbers` (D28) on 2026-10-18, on dev and production; it found no `NaN` to fix and was then deleted.
 

@@ -42,7 +42,7 @@ Every question has: a prompt shown on the TV, points, an optional time limit, op
 | List as many as you can | Typing items one at a time; duplicates are refused; submits itself when the time runs out | Per correct item (for example 0.5p each). Layered: an optional answer key (pasted in bulk, may be incomplete or empty), the AI judge for unknown items, also right ones outside the key, then the hosts review each unique unsure item once for all teams (see "Grading"). Two forms of one answer count once. The answer screen shows the items the teams got right |
 | Ingredients | Filling in unordered fields (for example the 5 ingredients of a drink) | Auto per correct item, order doesn't matter |
 | Drawing | Drawing with a finger; submits itself when the time runs out | Hosts score by hand; drawings are shown on the TV during review |
-| Map pin | Placing a pin on a map | Auto: points if the pin is within a set radius of the target. The target and the radius are shown on the map when the answer is revealed |
+| Map pin | Placing a pin on a map | Auto: closest wins, as a number question's "Närmast vinner": the closest pins score the points set for their place, equally close pins sharing a place (D85). The target and every team's pin are shown on the map when the answer is revealed |
 | På spåret | Writing a guess, then pulling the emergency brake while clues 10, 8, 6, 4, 2 are revealed | Points locked at the clue level when the brake is pulled; a wrong guess scores 0 |
 | Activity | Nothing in the app; the TV shows the prompt and the phones show that an activity is going on | Hosts enter points per team, up to a set maximum |
 

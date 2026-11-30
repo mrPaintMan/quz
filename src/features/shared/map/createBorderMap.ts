@@ -13,11 +13,8 @@ export type MapMarker = { at: Coordinates; colour: string; kind: "pin" | "own" |
 
 export type BorderMapOptions = {
   view: MapView;
-  radiusMeters: number | null;
-  // Where the radius circle stays; by default it follows the middle of the map, around the pin.
-  circleAt?: Coordinates | null;
   markers?: MapMarker[];
-  // Zooms to show every marker and the circle, such as the TV's answer (D60), instead of the view.
+  // Zooms to show every marker, such as the TV's answer (D60), instead of the view.
   fitToMarkers?: boolean;
   // Only moves made by the user (dragging, zooming, the keyboard) that change the view.
   onUserMove: (view: MapView) => void;
@@ -30,9 +27,7 @@ export type InitialBorders = { detail: BorderDetail; shapes: BorderShapes };
 
 export type BorderMapController = {
   setView: (view: MapView) => void;
-  setRadius: (radiusMeters: number | null) => void;
   setMarkers: (markers: MapMarker[]) => void;
-  setCircleAt: (at: Coordinates | null) => void;
   destroy: () => void;
 };
 
@@ -42,7 +37,6 @@ const mapColors = {
   sea: "#120e14",
   land: "#322835",
   line: "#7a6880",
-  radius: "#e8b04b",
 };
 
 // Five decimals is about a metre.
@@ -94,7 +88,7 @@ export function createBorderMap(
   element: HTMLElement,
   // Drawn straight away, so the map never opens blank; swapped if they don't suit the zoom.
   initialBorders: InitialBorders,
-  { view, radiusMeters, circleAt = null, markers = [], fitToMarkers = false, onUserMove, loadShapes }: BorderMapOptions,
+  { view, markers = [], fitToMarkers = false, onUserMove, loadShapes }: BorderMapOptions,
 ): BorderMapController {
   const map = L.map(element, {
     center: [view.center.lat, view.center.lng],
@@ -121,25 +115,6 @@ export function createBorderMap(
   let borderLayers = createBorderLayers(L, map, initialBorders.shapes);
   let shownDetail = initialBorders.detail;
 
-  let circle: Leaflet.Circle | null = null;
-  let circleCenter = circleAt;
-  let radius = radiusMeters;
-  const setRadius = (meters: number | null) => {
-    radius = meters;
-    circle?.remove();
-    circle = null;
-    if (meters === null || !(meters > 0)) return;
-    circle = L.circle(circleCenter ? [circleCenter.lat, circleCenter.lng] : map.getCenter(), {
-      radius: meters,
-      interactive: false,
-      color: mapColors.radius,
-      weight: 2,
-      fillColor: mapColors.radius,
-      fillOpacity: 0.2,
-    }).addTo(map);
-  };
-  setRadius(radiusMeters);
-
   let markerLayers: Leaflet.Marker[] = [];
   let markerPlaces: Coordinates[] = [];
   const placeMarkers = (next: MapMarker[]) => {
@@ -164,11 +139,10 @@ export function createBorderMap(
       borderLayers = createBorderLayers(L, map, next);
       shownDetail = wanted;
       showRegionsForZoom();
-      circle?.bringToFront();
     }, () => undefined);
   };
   // The canvas paints in the order layers were added: region lines go under the lakes and the
-  // borders between countries, and the radius stays above them all.
+  // borders between countries.
   const showRegionsForZoom = () => {
     const { regions, lakes, borders } = borderLayers;
     const wanted = showsRegions(map.getZoom());
@@ -180,7 +154,6 @@ export function createBorderMap(
     regions.addTo(map);
     lakes.bringToFront();
     borders.bringToFront();
-    circle?.bringToFront();
   };
   map.on("zoomend", () => {
     showRegionsForZoom();
@@ -201,9 +174,6 @@ export function createBorderMap(
     map.setView([view.center.lat, view.center.lng], view.zoom, { animate: false });
     movingByCode = false;
   };
-  map.on("move", () => {
-    if (!circleCenter) circle?.setLatLng(map.getCenter());
-  });
   // A resize keeps the centre only to the nearest pixel, kilometres when zoomed out.
   map.on("resize", () => showView(lastView));
   map.on("moveend", () => {
@@ -213,11 +183,10 @@ export function createBorderMap(
     onUserMove(view);
   });
 
-  // Shows every marker and the circle, as a move of our own, when the map is asked to fit them.
+  // Shows every marker, as a move of our own, when the map is asked to fit them.
   const fit = () => {
-    if (!fitToMarkers || (markerPlaces.length === 0 && !circle)) return;
+    if (!fitToMarkers || markerPlaces.length === 0) return;
     const bounds = L.latLngBounds(markerPlaces.map(({ lat, lng }) => [lat, lng] as [number, number]));
-    if (circle) bounds.extend(circle.getBounds());
     movingByCode = true;
     map.fitBounds(bounds, { padding: [24, 24], maxZoom: MAP_ZOOM.max, animate: false });
     movingByCode = false;
@@ -229,17 +198,8 @@ export function createBorderMap(
     setView: (next) => {
       if (!isSameView(next, lastView)) showView(next);
     },
-    setRadius: (meters) => {
-      setRadius(meters);
-      fit();
-    },
     setMarkers: (next) => {
       placeMarkers(next);
-      fit();
-    },
-    setCircleAt: (at) => {
-      circleCenter = at;
-      setRadius(radius);
       fit();
     },
     destroy: () => {

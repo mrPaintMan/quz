@@ -7,8 +7,7 @@ const kiruna = { lat: 67.85, lng: 20.23 };
 const validContent: ContentOf<"mapPin"> = {
   type: "mapPin",
   target: kiruna,
-  radiusMeters: 50000,
-  points: 3,
+  pointsByRank: [3, 2, 1],
   initialView: { center: { lat: 62, lng: 15 }, zoom: 4 },
 };
 
@@ -16,7 +15,11 @@ const messagesFor = (content: ContentOf<"mapPin">) =>
   mapPinRules.findProblems(content).map((problem) => problem.message);
 
 describe("mapPinRules", () => {
-  it("gives the question's points as max points", () => {
+  it("starts a new question as Närmast vinner with 3, 2 and 1 points (D85)", () => {
+    expect(mapPinRules.createEmptyContent()).toMatchObject({ target: null, pointsByRank: [3, 2, 1] });
+  });
+
+  it("gives the first place's points as max points", () => {
     expect(mapPinRules.maxPoints(validContent)).toBe(3);
   });
 
@@ -31,12 +34,13 @@ describe("mapPinRules", () => {
     expect(messagesFor({ ...validContent, target })).toEqual(["Placera målet på kartan."]);
   });
 
-  it("flags a radius of zero", () => {
-    expect(messagesFor({ ...validContent, radiusMeters: 0 })).toEqual(["Radien måste vara större än 0."]);
+  it("checks the points per place as Gissa siffran's Närmast vinner does", () => {
+    expect(messagesFor({ ...validContent, pointsByRank: [1, 2] })).toEqual(["En lägre placering kan inte ge fler poäng än den före."]);
   });
 
-  it("flags zero points", () => {
-    expect(messagesFor({ ...validContent, points: 0 })).toEqual(["Poängen måste vara större än 0."]);
+  it("asks a question still scored by a radius for points per place", () => {
+    const { pointsByRank: _, ...radius } = { ...validContent, radiusMeters: 50_000, points: 3 };
+    expect(messagesFor(radius)).toEqual(["Ange poäng för minst en placering."]);
   });
 
   it("flags a starting view off the map", () => {
@@ -47,10 +51,6 @@ describe("mapPinRules", () => {
   it.each([0, 13, Number.NaN])("flags a starting zoom of %s", (zoom) => {
     const initialView = { ...validContent.initialView, zoom };
     expect(messagesFor({ ...validContent, initialView })).toEqual(["Välj en zoomnivå mellan 1 och 12."]);
-  });
-
-  it("flags a radius that is not a number", () => {
-    expect(messagesFor({ ...validContent, radiusMeters: null })).toEqual(["Radien måste vara större än 0."]);
   });
 
   it("asks for the target until it is placed", () => {
