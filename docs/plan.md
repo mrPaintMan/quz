@@ -168,3 +168,4 @@ Agreed with the user, in this order:
 - 2026-11-30: The real quiz night's Kartnål pins set back on lock: moves are saved at once and count until the server locks, for Kartnål, Sortera and Para ihop (D81). Not tried in a browser with data.
 - 2026-11-30: Every answer can be overruled with Rätt / Fel (and Samma som …), and "Visa alla svar" shows who answered what for every question type (D82, reopening D72). Not tried in a browser with data.
 - 2026-11-30: Rita: a rubber eraser beside the pens, stored as white strokes (D83).
+- 2026-11-30: Next.js 16.4.1 → 16.4.6 (and eslint-config-next), a patch release fixing seven security advisories in Next.js.
