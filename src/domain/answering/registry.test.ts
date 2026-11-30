@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answeringOf, fitsAnswerLimits, isAnswerComplete, lockedByTime, MAX_TYPED_TEXT_LENGTH, MAX_TYPED_TEXTS, reviewOf, sendsWithBrake, stampAnswer, startingAnswerOf } from "./registry";
+import { answeredByMoving, answeringOf, fitsAnswerLimits, isAnswerComplete, lockedByTime, MAX_TYPED_TEXT_LENGTH, MAX_TYPED_TEXTS, reviewOf, sendsWithBrake, stampAnswer, startingAnswerOf } from "./registry";
 
 describe("answeringOf", () => {
   it("gives a built type's answering", () => {
@@ -54,6 +54,15 @@ describe("fitsAnswerLimits", () => {
 
   it("lets answers without typed texts through", () => {
     expect(fitsAnswerLimits({ type: "number", value: 3 })).toBe(true);
+  });
+});
+
+describe("answeredByMoving", () => {
+  it("is a map, an order or pairs, whose moves save at once and count through the grace (D81)", () => {
+    expect(answeredByMoving("mapPin")).toBe(true);
+    expect(answeredByMoving("sort")).toBe(true);
+    expect(answeredByMoving("match")).toBe(true);
+    expect(answeredByMoving("freeText")).toBe(false);
   });
 });
 

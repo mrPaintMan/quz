@@ -6,7 +6,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { AnswerContent } from "@convex/answers/answerContent";
 import { Button } from "@/components/ui/button";
-import { isAnswerComplete, lockedByTime, sendsWithBrake, startingAnswerOf, type ShownQuestion } from "@/domain/answering/registry";
+import { answeredByMoving, isAnswerComplete, lockedByTime, sendsWithBrake, startingAnswerOf, type ShownQuestion } from "@/domain/answering/registry";
 import { describeActionError } from "@/features/shared/errors/describeActionError";
 import type { ImageUrls } from "@/features/shared/questionDisplays/QuestionDisplayProps";
 import { answerInputs } from "./registry";
@@ -77,10 +77,14 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
   const sendsItself = sendsWithBrake(shown.type);
   // A list is never sent: what the team has when the time is out is its answer (D80).
   const isLockedByTime = lockedByTime(shown.type);
+  // A map, an order or pairs are answered by moving: each move is saved at once, and a move made in
+  // the grace after the time is out still counts, until the server locks it (D81).
+  const isMoved = answeredByMoving(shown.type);
+  const isInputClosed = isMoved ? isQuestionLocked : isClosedForSending;
   const isLocked = saved?.isLocked ?? false;
   // Locked on the server with nothing saved, the team has no answer, whatever this phone still holds;
   // out of time on this phone only, a draft just changed may still be saved within the grace (D41).
-  const hasNoAnswer = saved === null && (isQuestionLocked || (secondsLeft === 0 && draft === null));
+  const hasNoAnswer = saved === null && (isQuestionLocked || (!isMoved && secondsLeft === 0 && draft === null));
   // A locked answer is the one on the server; until then the latest change on this phone, or the
   // answer the question starts from, such as a sort question's shuffled order. With no answer, the
   // input shows nothing, so a change that never reached the server doesn't look kept.
@@ -99,11 +103,11 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
         shown={shown}
         answer={answer}
         imageUrls={imageUrls}
-        disabled={isLocked || isClosedForSending}
+        disabled={isLocked || isInputClosed}
         onChange={(next) => {
           setDraft(next);
           // A list has nothing to send, so each change is saved at once, ready for the hosts' Nästa (D80).
-          if (isLockedByTime || (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS)) drafts.saveNow(next);
+          if (isLockedByTime || isMoved || (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS)) drafts.saveNow(next);
           else drafts.schedule(next);
         }}
         onSend={(content) => void send(content)}

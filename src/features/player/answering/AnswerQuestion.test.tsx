@@ -201,4 +201,36 @@ describe("AnswerQuestion", () => {
     await user().type(screen.getByLabelText("Nytt svar"), "Rudolf{Enter}");
     expect(mutations.saveAnswerDraft).toHaveBeenCalledWith({ teamId, questionId, content: { type: "list", items: ["Rudolf"] } });
   });
+
+  describe("an answer made by moving (D81)", () => {
+    const pairs = { type: "match" as const, left: ["Ensam hemma"], right: ["1990"] };
+    const pair = { type: "match", rightByLeft: ["1990"] };
+    const renderPairs = (props: { secondsLeft: number | null; isQuestionLocked?: boolean }) => (
+      <AnswerQuestion teamId={teamId} questionId={questionId} shown={pairs} imageUrls={{}} {...props} />
+    );
+    const makePair = async () => {
+      await user().click(screen.getByRole("button", { name: "Lista A: Ensam hemma" }));
+      await user().click(screen.getByRole("button", { name: "Lista B: 1990" }));
+    };
+
+    it("saves each move at once, without waiting for a pause", async () => {
+      render(renderPairs({ secondsLeft: 30 }));
+      await makePair();
+      expect(mutations.saveAnswerDraft).toHaveBeenCalledWith({ teamId, questionId, content: pair });
+    });
+
+    it("still takes a move once this phone's time is out, until the server locks the answers", async () => {
+      const { rerender } = render(renderPairs({ secondsLeft: 0 }));
+      expect(screen.queryByText("Inget svar sparades.")).not.toBeInTheDocument();
+      await makePair();
+      expect(mutations.saveAnswerDraft).toHaveBeenCalledWith({ teamId, questionId, content: pair });
+      rerender(renderPairs({ secondsLeft: 0, isQuestionLocked: true }));
+      expect(screen.getByRole("button", { name: "Lista A: Ensam hemma" })).toBeDisabled();
+    });
+
+    it("can't be sent once the time is out, as sending would come too late", () => {
+      render(renderPairs({ secondsLeft: 0 }));
+      expect(screen.getByRole("button", { name: "Skicka svar" })).toBeDisabled();
+    });
+  });
 });

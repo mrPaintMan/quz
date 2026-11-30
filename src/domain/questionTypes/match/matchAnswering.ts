@@ -11,6 +11,8 @@ export type MatchRevealed = { type: "match"; pairs: { left: string; right: strin
 export const matchAnswering: AnsweringRules<"match", MatchShown, MatchRevealed> = {
   show: ({ pairs }) => ({ type: "match", left: pairs.map((pair) => pair.left), right: shuffleUnsolved(pairs.map((pair) => pair.right)) }),
   reveal: ({ pairs }) => ({ type: "match", pairs }),
+  // The pairs are made by tapping items together (D81).
+  answeredByMoving: true,
   imageIds: () => [],
   startingAnswer: () => null,
   // At least one pair, each joining a right-hand item shown, none used more often than shown.

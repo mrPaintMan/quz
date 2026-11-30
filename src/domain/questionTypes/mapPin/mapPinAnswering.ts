@@ -15,6 +15,8 @@ const isWithin = (pin: Coordinates, target: Coordinates, radiusMeters: number | 
 
 export const mapPinAnswering: AnsweringRules<"mapPin", MapPinShown, MapPinRevealed> = {
   show: ({ initialView }) => ({ type: "mapPin", initialView }),
+  // The pin is placed by moving the map (D81).
+  answeredByMoving: true,
   reveal: ({ initialView, target, radiusMeters, points }, graded) => ({
     type: "mapPin",
     initialView,

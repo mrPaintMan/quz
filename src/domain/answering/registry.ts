@@ -83,6 +83,7 @@ type AnyAnsweringRules = {
   scoredByHand?: boolean;
   sendsWithBrake?: boolean;
   lockedByTime?: boolean;
+  answeredByMoving?: boolean;
   stamp?: (answer: AnswerContent, film: FilmPosition, isSending: boolean) => AnswerContent;
   fitsLimits?: (answer: AnswerContent) => boolean;
 };
@@ -109,6 +110,12 @@ export function sendsWithBrake(type: AnsweredType): boolean {
 // Whether a type's answer is locked as it stands when the time is out, with nothing to send (D80).
 export function lockedByTime(type: AnsweredType): boolean {
   return answeringOfType(type)?.lockedByTime === true;
+}
+
+// Whether a type's answer is made by moving things, saved at once and open until the server locks
+// it (D81).
+export function answeredByMoving(type: AnsweredType): boolean {
+  return answeringOfType(type)?.answeredByMoving === true;
 }
 
 // Whether a type's answers get their points from the hosts by hand, a drawing (D62).
