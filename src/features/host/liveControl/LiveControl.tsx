@@ -57,14 +57,15 @@ function nextWaitsForPoints(view: RunningGame["view"], isLocked: boolean, scorin
   return left === 0 ? null : `Nästa väntar tills alla teckningar har poäng (${left} kvar).`;
 }
 
-// The hosts' view of the night: what the TV shows now and what comes next, both drawn as the TV
-// draws them but silent, with the controls for stepping on and for the question's timer and clip.
 // A question answered in the app whose answers are locked, on its question or answer screen, can
-// show every team's answer (D82); an activity has none.
-export function answersShowAll(view: ScreenView, isQuestionLocked: boolean): boolean {
-  if (view.kind === "answer") return true;
+// show every team's answer (D82); an activity, with nothing answered in the app, has none.
+export function showsAllAnswers(view: ScreenView, isQuestionLocked: boolean): boolean {
+  if (view.kind === "answer") return view.revealed !== null;
   return view.kind === "question" && view.answeredInApp && isQuestionLocked;
 }
+
+// The hosts' view of the night: what the TV shows now and what comes next, both drawn as the TV
+// draws them but silent, with the controls for stepping on and for the question's timer and clip.
 
 export function LiveControl({ game }: { game: RunningGame }) {
   const teams = useQuery(api.teams.queries.listTeams, { gameId: game._id }) ?? [];
@@ -157,7 +158,7 @@ export function LiveControl({ game }: { game: RunningGame }) {
             <HandScoring gameId={gameId} questionId={questionOnScreen} title={handTitle} scoring={handScoring} teams={teams} />
           )}
           {/* Who answered what, for a question with nothing to judge, once its answers are locked (D82). */}
-          {!review && questionOnScreen && answersShowAll(game.view, game.isQuestionLocked) && (
+          {review === null && questionOnScreen && showsAllAnswers(game.view, game.isQuestionLocked) && (
             <section className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
               <h3 className="font-medium">Svaren</h3>
               <AllAnswers

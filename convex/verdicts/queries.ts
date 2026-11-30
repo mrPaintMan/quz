@@ -19,14 +19,13 @@ import { verdictsOfQuestion } from "./verdictsOfQuestion";
 // answers by label, whether it is open, and the names already given to right items outside an open
 // slot's key (D53).
 function slotsForHosts(review: TypedReview<QuestionContent, AnswerContent>, content: QuestionContent, verdicts: Verdict[]) {
+  const names = givenNames(verdicts);
   return review.slots(content).map(({ title, options, isOpen, answer }, slot) => ({
     title,
     answer: answer ?? null,
     options: options.map((option) => option.label),
     isOpen: isOpen === true,
-    names: givenNames(verdicts)
-      .filter((given) => given.slot === slot)
-      .map((given) => given.name),
+    names: names.filter((given) => given.slot === slot).map((given) => given.name),
   }));
 }
 
@@ -110,8 +109,9 @@ export const getAllAnswers = hostQuery({
         const hasAnswered = answer !== undefined && isGivenAnswer(question.content, answer.content);
         const outcome = answer ? outcomes[fitting.indexOf(answer)] : null;
         const strokes = hasAnswered && answer.content.type === "drawing" ? answer.content.strokes : null;
+        // A drawing the hosts haven't given points yet has none, rather than 0.
         const points = answering.scoredByHand
-          ? (handPoints.find((adjustment) => adjustment.teamId === _id)?.points ?? 0)
+          ? (handPoints.find((adjustment) => adjustment.teamId === _id)?.points ?? (hasAnswered ? null : 0))
           : (outcome?.points ?? 0);
         return { teamId: _id, name, colour, hasAnswered, points, texts: [], parts: hasAnswered && !answering.scoredByHand ? (outcome?.parts ?? []) : [], strokes };
       }),

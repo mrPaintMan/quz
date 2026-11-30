@@ -121,4 +121,10 @@ describe("getAllAnswers on a question with nothing to judge (D82)", () => {
     expect(all?.teams.find((team) => team.teamId === red)).toMatchObject({ hasAnswered: true, points: 3, strokes: redDrawing.strokes, parts: [] });
     expect(all?.teams.find((team) => team.teamId === blue)).toMatchObject({ hasAnswered: false, points: 0, strokes: null });
   });
+
+  it("gives a drawing the hosts haven't given points yet none, rather than 0", async () => {
+    const { t, gameId, drawingId, red } = await atDrawing();
+    const all = await t.query(api.verdicts.queries.getAllAnswers, { ...host, gameId, questionId: drawingId });
+    expect(all?.teams.find((team) => team.teamId === red)).toMatchObject({ hasAnswered: true, points: null });
+  });
 });

@@ -18,7 +18,8 @@ import { VerdictChoices } from "./VerdictChoices";
 type AllAnswersState = NonNullable<FunctionReturnType<typeof api.verdicts.queries.getAllAnswers>>;
 type TeamAnswers = AllAnswersState["teams"][number];
 
-const isPending = (team: TeamAnswers) => team.texts.some((text) => !text.isJudged);
+// Waiting on the hosts: a text without a verdict, or a drawing they haven't given points yet.
+const isPending = (team: TeamAnswers) => team.points === null || team.texts.some((text) => !text.isJudged);
 
 // Teams with a text still waiting for a verdict first, then the rest as the leaderboard ranks them;
 // worked out once as the window opens, so no block moves under a host's finger while judging.
@@ -44,7 +45,7 @@ function TeamBlock({ team, teams, all, onJudge }: { team: TeamAnswers; teams: Te
         {isPending(team) ? (
           <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">Bedöms…</span>
         ) : (
-          <span className={team.points > 0 ? "text-primary" : "text-muted-foreground"}>{formatPoints(team.points)}</span>
+          <span className={(team.points ?? 0) > 0 ? "text-primary" : "text-muted-foreground"}>{formatPoints(team.points ?? 0)}</span>
         )}
       </header>
       {!team.hasAnswered && <p className="py-1.5 text-sm text-muted-foreground">Svarade inte.</p>}

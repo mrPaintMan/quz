@@ -46,8 +46,10 @@ export const judgeText = hostMutation({
       )
       .unique();
     // Agreeing with an exact match needs no verdict, so a later fix to the key still applies to it;
-    // only a disagreement is stored (D65).
-    if (target !== null && exactOptionOf(slots, slot, text) === target) {
+    // only a disagreement is stored (D65). In a list, a name the key spells is that key item, such as
+    // Rätt on a text the key spells after Fel, which names it as written (D82).
+    const asOption = typeof target === "string" ? (exactOptionOf(slots, slot, target) ?? target) : target;
+    if (asOption !== null && exactOptionOf(slots, slot, text) === asOption) {
       if (existing) await ctx.db.delete("verdicts", existing._id);
       return;
     }

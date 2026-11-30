@@ -37,6 +37,21 @@ describe("judgeText", () => {
     await expect(judge("Lund", " ")).rejects.toThrow("finns inte att granska");
   });
 
+  it("takes Rätt on a list text the key spells, after Fel, as that key item again (D82)", async () => {
+    const { t, gameId, questionId } = await setupList();
+    await t.run(async (ctx) => {
+      const teamId = await ctx.db.insert("teams", { gameId, name: "Gröna", colour: "green" });
+      await ctx.db.insert("answers", { gameId, teamId, questionId, content: { type: "list", items: ["Göteborg"] }, lockedAt: 1 });
+    });
+    const judge = (target: string | null) => t.mutation(api.verdicts.mutations.judgeText, { ...host, gameId, questionId, slot: 0, text: "Göteborg", target });
+    await judge(null);
+    expect(await scoresOf(t, gameId)).toEqual(["Röda 0", "Blå 0", "Gröna 0"]);
+    // Rätt names the text as written, which is the key's own item: no verdict is kept for it.
+    await judge("Göteborg");
+    expect(await t.run((ctx) => ctx.db.query("verdicts").collect())).toEqual([]);
+    expect(await scoresOf(t, gameId)).toContain("Gröna 1");
+  });
+
   it("refuses a name for a text outside a list", async () => {
     const { t, gameId, questionId } = await setup();
     await expect(

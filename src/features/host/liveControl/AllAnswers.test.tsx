@@ -150,15 +150,18 @@ describe("orderTeams", () => {
         { ...team("t1", "Tomtarna", [], 2), hasAnswered: true, parts: [part("Saffran", "right", 2)] },
         { ...team("t2", "Renarna", []), hasAnswered: true, parts: [part("Kanel", "wrong", 0, "Saffran")] },
         { ...team("t3", "Glöggarna", [], 3), hasAnswered: true, strokes: [{ colour: "red", points: [0.1, 0.2, 0.3, 0.4] }] },
+        { ...team("t4", "Tomtenissarna", []), points: null, hasAnswered: true, strokes: [{ colour: "red", points: [0.1, 0.2, 0.3, 0.4] }] },
       ],
     });
-    renderAll(["t1", "t2", "t3"]);
+    renderAll(["t1", "t2", "t3", "t4"]);
     await open();
     expect(block("Tomtarna").getByText("Saffran")).toBeInTheDocument();
     expect(block("Tomtarna").getByText("✓ 2 p")).toBeInTheDocument();
     expect(block("Renarna").getByText("rätt: Saffran")).toBeInTheDocument();
     expect(block("Renarna").getByLabelText("Fel")).toBeInTheDocument();
     expect(block("Glöggarna").getByRole("img", { name: "Glöggarnas teckning" })).toBeInTheDocument();
+    // A drawing not given points yet waits on the hosts.
+    expect(block("Tomtenissarna").getByText("Bedöms…")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Rätt" })).not.toBeInTheDocument();
   });
 });

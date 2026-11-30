@@ -10,7 +10,7 @@ import type { ShownMedia } from "@convex/media/linkScreenMedia";
 import type { ScreenView } from "@/domain/screenSequence/describeScreen";
 import { ActionErrorProvider } from "@/features/host/shared/ActionErrorProvider";
 import { HostSessionProvider } from "@/features/host/shared/HostSessionProvider";
-import { answersShowAll, LiveControl } from "./LiveControl";
+import { LiveControl, showsAllAnswers } from "./LiveControl";
 
 const nextScreen = vi.fn();
 const mutations = { goToNextScreen: vi.fn(), goToPreviousScreen: vi.fn() };
@@ -248,13 +248,16 @@ describe("LiveControl", () => {
   });
 });
 
-describe("answersShowAll", () => {
+describe("showsAllAnswers", () => {
   const question = { kind: "question", isTrip: false, roundNumber: 1, filmNumber: null, questionNumber: 1, prompt: "?", description: "", answeredInApp: true, shown: null } as const;
   it("shows every team's answer on the answer screen, and on a question once its answers lock (D82)", () => {
-    expect(answersShowAll({ kind: "answer", isTrip: false, roundNumber: 1, filmNumber: null, questionNumber: 1, prompt: "?", description: "", revealed: null }, false)).toBe(true);
-    expect(answersShowAll(question, true)).toBe(true);
-    expect(answersShowAll(question, false)).toBe(false);
-    expect(answersShowAll({ ...question, answeredInApp: false }, true)).toBe(false);
-    expect(answersShowAll({ kind: "lobby" }, true)).toBe(false);
+    const answer = { kind: "answer", isTrip: false, roundNumber: 1, filmNumber: null, questionNumber: 1, prompt: "?", description: "" } as const;
+    expect(showsAllAnswers({ ...answer, revealed: { type: "number", answer: 18, unit: "", guesses: [] } } as never, false)).toBe(true);
+    // An answer screen revealing nothing answered in the app has nothing to show.
+    expect(showsAllAnswers({ ...answer, revealed: null }, false)).toBe(false);
+    expect(showsAllAnswers(question, true)).toBe(true);
+    expect(showsAllAnswers(question, false)).toBe(false);
+    expect(showsAllAnswers({ ...question, answeredInApp: false }, true)).toBe(false);
+    expect(showsAllAnswers({ kind: "lobby" }, true)).toBe(false);
   });
 });
