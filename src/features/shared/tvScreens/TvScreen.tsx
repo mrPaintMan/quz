@@ -51,12 +51,12 @@ function pineOf(view: ScreenView): "bed" | "corners" | "none" {
 }
 
 // The screen, with a Julquiz's decorations behind it. The wrapper stacks the decorations under the
-// screen's content, and its data attribute gives the titles their Christmas font; it keeps the
-// screen clear of the lights along the top and the pine along the bottom.
+// screen's content, and its data attribute gives the titles their Christmas font. The screen is
+// laid out as without them: they are background, and may lie under its content (D77).
 export function TvScreen(props: TvScreenProps) {
   const isChristmas = props.isChristmas === true;
   return (
-    <div className={`relative isolate flex min-h-0 flex-1 flex-col ${isChristmas ? "pt-[3cqw] pb-[1.5cqw]" : ""}`} data-julquiz={isChristmas ? "" : undefined}>
+    <div className="relative isolate flex min-h-0 flex-1 flex-col" data-julquiz={isChristmas ? "" : undefined}>
       {isChristmas && <TvDecor corners={pineOf(props.view) === "corners"} />}
       <ScreenContent {...props} isChristmas={isChristmas} />
     </div>
