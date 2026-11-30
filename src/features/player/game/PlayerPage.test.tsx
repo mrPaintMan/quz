@@ -46,8 +46,15 @@ describe("PlayerPage", () => {
     expect(screen.getByText("Quizet är slut. Tack för i kväll!")).toBeInTheDocument();
   });
 
+  it("marks every screen as the phone's, where nothing selects like text (D84)", () => {
+    runningGame.mockReturnValue(undefined);
+    const { container } = render(<PlayerPage />);
+    expect(container.querySelector("[data-phone]")).toContainElement(screen.getByText("Hämtar quizet…"));
+  });
+
   it("lets a new phone join", () => {
-    render(<PlayerPage />);
+    const { container } = render(<PlayerPage />);
+    expect(container.querySelector("[data-phone]")).toContainElement(screen.getByRole("textbox"));
     expect(screen.getByRole("button", { name: "Gå med" })).toBeInTheDocument();
     expect(screen.queryByTestId("julquiz-decor")).not.toBeInTheDocument();
   });

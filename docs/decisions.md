@@ -253,6 +253,10 @@ Decided with the user after the real quiz night; reopens D72, back to D65: an an
 **D83 · Rita: a rubber eraser** (2026-11-30)
 Decided with the user, adding to D62. Beside the five pens the phone offers an eraser (an eraser icon, "Sudd" for screen readers), chosen like a pen: it rubs where the finger goes, as a band of paper five times a pen's width drawn over what is there, so it can take out part of a line. Chosen over an eraser that removes whole lines, which would store nothing new. A rub is stored as a stroke with the pen `eraser` (one more literal in the answer's validator, so drawings already stored stay valid) and drawn in the paper's white on the phone, the TV and the live control alike; it counts towards the paper's limits like any stroke, so heavy rubbing fills the paper sooner, and Ångra takes back the last rub like the last line. A paper with nothing but rubs on it still counts as a drawing sent, which only happens if a team rubs clean paper. On a narrow phone Ångra and Rensa move to a line of their own under the pens.
 
+
+**D84 · Nothing on the phones marks like text** (2026-11-30)
+Decided with the user: a long press or a drag on Rita's paper started marking text, which broke the drawing. Every phone screen (`PlayerPage`, wrapped in `data-phone`) now turns off text selection, and the long-press menu and magnifier on iPhones (`-webkit-touch-callout`), in `globals.css`; the fields a team types in (inputs, text areas) still select, so the cursor can be placed and text pasted as usual. The TV and the admin view keep selection, so the hosts can copy an answer. Nothing on the phone can be copied, which the quiz never needs. Checked in Chromium: a drag or double-tap marks nothing while a typed answer still selects. A real iPhone's long press can't be tried here.
+
 ## Open questions
 
 - [ ] Convex document store fine, or Postgres (Supabase) with a keep-alive? (Leaning Convex, see D2.)
