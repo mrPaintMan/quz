@@ -49,8 +49,18 @@ function TeamInGame({ game, teamId, saveTeamId }: { game: RunningGame; teamId: s
   );
 }
 
-// quz.nu: join the running game, or follow it as the team this phone joined as.
+// quz.nu: join the running game, or follow it as the team this phone joined as. Nothing on it can
+// be marked like text but what the team types, so a long press or a drag, above all on Rita's
+// paper, draws or moves rather than selects (D84).
 export function PlayerPage() {
+  return (
+    <div data-phone="" className="contents">
+      <PhoneScreens />
+    </div>
+  );
+}
+
+function PhoneScreens() {
   const game = useQuery(api.games.queries.getRunningGame);
   const [teamId, saveTeamId] = useSavedTeamId();
 

@@ -130,6 +130,20 @@
   }
 }
 
+/* The phones (D84): nothing marks like text and no long-press menu or magnifier opens, so a
+   drag on Rita's paper draws; the fields a team types in still select as usual. */
+[data-phone],
+[data-phone] * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-phone] :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 /* The Julquiz look (D75). Titles in a serif under a Julquiz's decorations. */
 [data-julquiz] h1 {
   font-family: var(--font-julquiz-title), Georgia, serif;
