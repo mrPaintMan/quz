@@ -35,6 +35,15 @@ describe("DrawingInput", () => {
     expect(onChange).toHaveBeenCalledWith({ type: "drawing", strokes: [{ colour: "red", points: [0.1, 0.1, 0.5, 0.5] }] });
   });
 
+  it("rubs out with the eraser, as a stroke Ångra takes back like any other (D83)", async () => {
+    renderInput({ type: "drawing", strokes: [line] });
+    await userEvent.click(screen.getByRole("button", { name: "Sudd" }));
+    expect(screen.getByRole("button", { name: "Sudd" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Svart" })).toHaveAttribute("aria-pressed", "false");
+    draw([40, 30], [80, 60]);
+    expect(onChange).toHaveBeenCalledWith({ type: "drawing", strokes: [line, { colour: "eraser", points: [0.1, 0.1, 0.2, 0.2] }] });
+  });
+
   it("keeps the strokes drawn before", () => {
     renderInput({ type: "drawing", strokes: [line] });
     draw([400, 300]);
