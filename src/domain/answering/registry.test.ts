@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answeringOf, fitsAnswerLimits, isAnswerComplete, MAX_TYPED_TEXT_LENGTH, MAX_TYPED_TEXTS, reviewOf, sendsWithBrake, stampAnswer, startingAnswerOf } from "./registry";
+import { answeringOf, fitsAnswerLimits, isAnswerComplete, lockedByTime, MAX_TYPED_TEXT_LENGTH, MAX_TYPED_TEXTS, reviewOf, sendsWithBrake, stampAnswer, startingAnswerOf } from "./registry";
 
 describe("answeringOf", () => {
   it("gives a built type's answering", () => {
@@ -54,6 +54,13 @@ describe("fitsAnswerLimits", () => {
 
   it("lets answers without typed texts through", () => {
     expect(fitsAnswerLimits({ type: "number", value: 3 })).toBe(true);
+  });
+});
+
+describe("lockedByTime", () => {
+  it("is a list, whose answer locks as it stands with nothing to send (D80)", () => {
+    expect(lockedByTime("list")).toBe(true);
+    expect(lockedByTime("sort")).toBe(false);
   });
 });
 

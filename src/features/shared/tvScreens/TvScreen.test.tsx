@@ -150,4 +150,19 @@ describe("TvScreen", () => {
     expect(container.querySelectorAll('img[src="/julquiz/pine-corner.webp"]')).toHaveLength(cornerCount);
     expect(screen.queryByTestId("julquiz-pine-bed") !== null).toBe(hasBed);
   });
+
+  it("puts a picture beside the options, half the width at full height (D80)", () => {
+    const shown = { type: "multipleChoice" as const, options: [{ text: "Sverige", imageId: null }] };
+    const { container } = renderView({ ...question, shown } as ScreenView, { media: image });
+    const beside = container.querySelector("[data-beside]")!;
+    expect(beside).not.toBeNull();
+    expect(beside.querySelector("img")).toHaveAttribute("src", image.url);
+    expect(beside).toHaveTextContent("Sverige");
+  });
+
+  it("leaves a picture the whole room for a question showing nothing of its own", () => {
+    const { container } = renderView({ ...question, shown: { type: "number" } } as ScreenView, { media: image });
+    expect(container.querySelector("[data-beside]")).toBeNull();
+    expect(screen.getByRole("presentation")).toBeInTheDocument();
+  });
 });

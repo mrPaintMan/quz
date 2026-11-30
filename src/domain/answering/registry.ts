@@ -82,6 +82,7 @@ type AnyAnsweringRules = {
   review?: TypedReview<QuestionContent, AnswerContent>;
   scoredByHand?: boolean;
   sendsWithBrake?: boolean;
+  lockedByTime?: boolean;
   stamp?: (answer: AnswerContent, film: FilmPosition, isSending: boolean) => AnswerContent;
   fitsLimits?: (answer: AnswerContent) => boolean;
 };
@@ -103,6 +104,11 @@ export function reviewOf(content: QuestionContent): TypedReview<QuestionContent,
 // TV's count (D63).
 export function sendsWithBrake(type: AnsweredType): boolean {
   return answeringOfType(type)?.sendsWithBrake === true;
+}
+
+// Whether a type's answer is locked as it stands when the time is out, with nothing to send (D80).
+export function lockedByTime(type: AnsweredType): boolean {
+  return answeringOfType(type)?.lockedByTime === true;
 }
 
 // Whether a type's answers get their points from the hosts by hand, a drawing (D62).

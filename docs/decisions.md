@@ -240,6 +240,9 @@ From the user's review of the simulated night. An answer screen no longer shows 
 **D79 · The lobby in two centred columns** (2026-11-30)
 From the user's review of the simulated night. The TV's lobby is two equal columns: the box with the QR code and the address centred in the left; in the right, centred, "Välkomna till" and the quiz's name over "Anmälda lag" and the teams, which flow in centred lines (`TeamList`). The lobby keeps a TvFrame's room around it but not its title across the top.
 
+**D80 · A question's picture beside its options; a list locks by time** (2026-11-30)
+From the user's review of the simulated night. On a question screen with a picture whose type shows something of its own (Flerval's options, Sortera's and Para ihop's lists, Fritext's fields when more than one; `showsBeside` in the TV's display registry), the picture takes the left 46% at full height and the rest stands beside it, Flerval's options then in one column of slimmer rows; before, the picture got only the height left above them and vanished under a long list. A type showing nothing leaves the picture the whole room, as before. The leaderboards have 2 cqw more room under their title. Nämn så många som möjligt has no "Skicka svar": what the team has when the time is out, or when the hosts move on, is its answer, an answer still being typed then included ("Svaren låses när tiden är ute.", `lockedByTime` in the answering registry); its "x av 8 lag har svarat" on the TV only counts once the answers lock, which the user accepts. Sortera keeps its button.
+
 ## Open questions
 
 - [ ] Convex document store fine, or Postgres (Supabase) with a keep-alive? (Leaning Convex, see D2.)

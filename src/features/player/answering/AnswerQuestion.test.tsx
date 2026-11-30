@@ -178,4 +178,21 @@ describe("AnswerQuestion", () => {
     expect(mutations.sendAnswer).toHaveBeenCalledWith({ teamId, questionId, content: { type: "sort", order: ["Avatar", "Titanic"] } });
     expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
   });
+
+  it("offers nothing to send for a list, saying when its answers lock instead (D80)", () => {
+    const list = { type: "list" as const };
+    const { rerender } = render(<AnswerQuestion teamId={teamId} questionId={questionId} shown={list} imageUrls={{}} secondsLeft={30} />);
+    expect(screen.queryByRole("button", { name: "Skicka svar" })).not.toBeInTheDocument();
+    expect(screen.getByText("Svaren låses när tiden är ute.")).toBeInTheDocument();
+    rerender(<AnswerQuestion teamId={teamId} questionId={questionId} shown={list} imageUrls={{}} secondsLeft={null} />);
+    expect(screen.getByText("Svaren låses när frågan stängs.")).toBeInTheDocument();
+  });
+
+  it("saves a list's answer typed just before the time runs out, as its draft (D80)", async () => {
+    const list = { type: "list" as const };
+    const { rerender } = render(<AnswerQuestion teamId={teamId} questionId={questionId} shown={list} imageUrls={{}} secondsLeft={5} />);
+    await user().type(screen.getByLabelText("Nytt svar"), "Rudolf");
+    rerender(<AnswerQuestion teamId={teamId} questionId={questionId} shown={list} imageUrls={{}} secondsLeft={0} />);
+    expect(mutations.saveAnswerDraft).toHaveBeenCalledWith({ teamId, questionId, content: { type: "list", items: ["Rudolf"] } });
+  });
 });

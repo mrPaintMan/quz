@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MAX_TYPED_TEXT_LENGTH } from "@/domain/answering/registry";
@@ -14,7 +14,15 @@ export function ListInput({ answer, disabled, onChange }: AnswerInputProps<"list
   const [text, setText] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
-  const items = answer?.items ?? [];
+  const items = useMemo(() => answer?.items ?? [], [answer]);
+  // What is typed, kept by the field's own events too, so the effect below can add it once the
+  // input closes without reading the field (D80).
+  const typed = useRef("");
+  const changeText = (value: string) => {
+    setText(value);
+    typed.current = value;
+    setProblem(null);
+  };
 
   // Adds what is typed; also when the field loses focus, such as on tapping "Skicka svar", so a last
   // answer isn't lost. Pressing "Lägg till" keeps the keyboard up for the next one.
@@ -28,11 +36,19 @@ export function ListInput({ answer, disabled, onChange }: AnswerInputProps<"list
       setProblem(`Listan är full med ${MAX_LIST_ITEMS} svar.`);
     } else {
       onChange({ type: "list", items: [...items, item] });
-      setText("");
-      setProblem(null);
+      changeText("");
     }
   };
   const remove = (index: number) => onChange({ type: "list", items: items.filter((_, other) => other !== index) });
+  // An answer still being typed when the input closes, as the time runs out, is added too, as there
+  // is nothing to send (D80).
+  useEffect(() => {
+    const item = typed.current.trim();
+    if (!disabled || item === "") return;
+    typed.current = "";
+    const isNew = !items.some((existing) => normalizeForComparison(existing) === normalizeForComparison(item));
+    if (isNew && items.length < MAX_LIST_ITEMS) onChange({ type: "list", items: [...items, item] });
+  }, [disabled, items, onChange]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -53,10 +69,7 @@ export function ListInput({ answer, disabled, onChange }: AnswerInputProps<"list
             autoComplete="off"
             enterKeyHint="done"
             onBlur={() => add(false)}
-            onChange={(event) => {
-              setText(event.target.value);
-              setProblem(null);
-            }}
+            onChange={(event) => changeText(event.target.value)}
             className="h-13 text-lg"
           />
           <Button type="submit" variant="outline" className="h-13 shrink-0">
@@ -69,10 +82,7 @@ export function ListInput({ answer, disabled, onChange }: AnswerInputProps<"list
           {problem}
         </p>
       )}
-      <p className="flex justify-between gap-3 text-sm">
-        <span className="text-primary">{items.length} svar</span>
-        {!disabled && <span className="text-muted-foreground">Bara tillagda svar räknas.</span>}
-      </p>
+      <p className="text-sm text-primary">{items.length} svar</p>
       <ul className="flex flex-col gap-1.5">
         {items
           .map((item, index) => ({ item, index }))

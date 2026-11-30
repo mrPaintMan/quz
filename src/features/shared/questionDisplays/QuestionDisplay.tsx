@@ -7,6 +7,7 @@ type AnyDisplay = {
   Question: ComponentType<{ shown: ShownQuestion; imageUrls: ImageUrls }>;
   Answer: ComponentType<{ revealed: RevealedAnswer; imageUrls: ImageUrls; media?: ReactNode }>;
   placesMedia?: boolean;
+  showsBeside?: (shown: ShownQuestion) => boolean;
 };
 
 // The registry pairs each type with its own display; TypeScript can't follow the lookup.
@@ -16,6 +17,11 @@ const displayOf = (type: ShownQuestion["type"]) => questionDisplays[type] as unk
 export function ShownQuestionDisplay({ shown, imageUrls }: { shown: ShownQuestion; imageUrls: ImageUrls }) {
   const display = displayOf(shown.type);
   return display && <display.Question shown={shown} imageUrls={imageUrls} />;
+}
+
+// Whether the question shows something beside its picture, rather than leaving it the room (D80).
+export function showsBesidePicture(shown: ShownQuestion): boolean {
+  return displayOf(shown.type)?.showsBeside?.(shown) === true;
 }
 
 // Whether a type's answer screen places the question's picture itself (D66).
