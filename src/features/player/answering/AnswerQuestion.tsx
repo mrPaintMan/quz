@@ -6,7 +6,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { AnswerContent } from "@convex/answers/answerContent";
 import { Button } from "@/components/ui/button";
-import { isAnswerComplete, lockedByTime, sendsWithBrake, startingAnswerOf, type ShownQuestion } from "@/domain/answering/registry";
+import { answeredByMoving, isAnswerComplete, lockedByTime, sendsWithBrake, startingAnswerOf, type ShownQuestion } from "@/domain/answering/registry";
 import { describeActionError } from "@/features/shared/errors/describeActionError";
 import type { ImageUrls } from "@/features/shared/questionDisplays/QuestionDisplayProps";
 import { answerInputs } from "./registry";
@@ -35,6 +35,9 @@ type AnswerQuestionProps = {
   film?: FilmOnScreen | null;
   // Whether the question takes answers no more, as every team has sent or the time ran out (D55).
   isQuestionLocked?: boolean;
+  // Whether the server takes answers no more for the time: past the zero and its grace, or paused
+  // with nothing left; it may not have locked them yet (D81).
+  isTimeOut?: boolean;
 };
 
 // With this little time left, a change is saved at once, as waiting for the team to pause could
@@ -43,9 +46,10 @@ const SAVE_AT_ONCE_SECONDS = 2;
 
 // The team answers on its phone and sending locks the answer (D16, D41); meanwhile the latest
 // change is kept on the server as a draft, without the team seeing it (D45). Once locked, or once
-// the time is out, the answer stays on show but can't change. Remount it for each question, keyed
+// the time is out, the answer stays on show but can't change; an answer made by moving stays open
+// through the grace after the time is out, until the server stops taking it (D81). Remount it for each question, keyed
 // by the question, so a draft never carries over.
-export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLeft, film = null, isQuestionLocked = false }: AnswerQuestionProps) {
+export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLeft, film = null, isQuestionLocked = false, isTimeOut = false }: AnswerQuestionProps) {
   // Out of time on this phone, or the question locked on the server: nothing more can be sent.
   const isClosedForSending = secondsLeft === 0 || isQuestionLocked;
   const saved = useQuery(api.answers.queries.getTeamAnswer, { teamId, questionId });
@@ -65,7 +69,8 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
     }
   };
   // Drafts are a quiet fallback that the answers lock to when the time is out or the hosts move on:
-  // saved a second after the team pauses, and a save that fails shows nothing (D45).
+  // saved a second after the team pauses, or at once for a list and an answer made by moving
+  // (D80, D81), and a save that fails shows nothing (D45).
   const drafts = useDraftSaver((content) => {
     saveDraft({ teamId, questionId, content }).catch(() => undefined);
   });
@@ -77,10 +82,14 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
   const sendsItself = sendsWithBrake(shown.type);
   // A list is never sent: what the team has when the time is out is its answer (D80).
   const isLockedByTime = lockedByTime(shown.type);
+  // A map, an order or pairs are answered by moving: each move is saved at once, and a move made in
+  // the grace after the time is out still counts, until the server locks it (D81).
+  const isMoved = answeredByMoving(shown.type);
+  const isInputClosed = isMoved ? isQuestionLocked || isTimeOut : isClosedForSending;
   const isLocked = saved?.isLocked ?? false;
   // Locked on the server with nothing saved, the team has no answer, whatever this phone still holds;
   // out of time on this phone only, a draft just changed may still be saved within the grace (D41).
-  const hasNoAnswer = saved === null && (isQuestionLocked || (secondsLeft === 0 && draft === null));
+  const hasNoAnswer = saved === null && (isQuestionLocked || (isMoved ? isTimeOut : secondsLeft === 0) && draft === null);
   // A locked answer is the one on the server; until then the latest change on this phone, or the
   // answer the question starts from, such as a sort question's shuffled order. With no answer, the
   // input shows nothing, so a change that never reached the server doesn't look kept.
@@ -99,11 +108,11 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
         shown={shown}
         answer={answer}
         imageUrls={imageUrls}
-        disabled={isLocked || isClosedForSending}
+        disabled={isLocked || isInputClosed}
         onChange={(next) => {
           setDraft(next);
           // A list has nothing to send, so each change is saved at once, ready for the hosts' Nästa (D80).
-          if (isLockedByTime || (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS)) drafts.saveNow(next);
+          if (isLockedByTime || isMoved || (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS)) drafts.saveNow(next);
           else drafts.schedule(next);
         }}
         onSend={(content) => void send(content)}
@@ -121,6 +130,9 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
           <p aria-live="polite" className="text-center text-lg font-semibold">
             Inget svar sparades.
           </p>
+        ) : isMoved && isClosedForSending ? (
+          // Too late to send, but a last move still counts until the server locks the answers (D81).
+          <p className="text-sm text-muted-foreground">Tiden är ute. Svaret låses som det ligger.</p>
         ) : isLockedByTime ? (
           !isClosedForSending && (
             <p className="text-sm text-muted-foreground">{secondsLeft === null ? "Svaren låses när frågan stängs." : "Svaren låses när tiden är ute."}</p>

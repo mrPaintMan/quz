@@ -17,6 +17,8 @@ export const sortAnswering: AnsweringRules<"sort", SortShown, SortRevealed> = {
   // The same order on every screen and after a reload (D46).
   show: ({ items, firstLabel, lastLabel }) => ({ type: "sort", items: shuffleUnsolved(items), firstLabel, lastLabel }),
   reveal: ({ items, firstLabel, lastLabel }) => ({ type: "sort", items, firstLabel, lastLabel }),
+  // The order is made by dragging items (D81).
+  answeredByMoving: true,
   imageIds: () => [],
   // The shuffled order can be sent as it is, though it is no draft until the team moves an item.
   startingAnswer: ({ items }) => ({ type: "sort", order: items }),

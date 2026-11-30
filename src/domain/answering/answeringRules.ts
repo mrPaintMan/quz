@@ -52,6 +52,10 @@ export type AnsweringRules<T extends AnsweredType, Shown, Revealed> = {
   // Whether the answer is never sent, only locked as it stands when the time is out or the hosts
   // move on, such as a list the team adds to until then (D80).
   lockedByTime?: boolean;
+  // Whether the answer is made by moving things, such as the map under the pin or items in an
+  // order: each move is saved at once, and moves count until the server locks the answers, through
+  // the grace after the time is out, so a last move isn't lost (D81).
+  answeredByMoving?: boolean;
   // What the server sets on an answer from where the question's film is, as a trip's brake; a
   // draft is stamped too, so a phone can't set it (D63).
   stamp?: (answer: AnswerOf<T>, film: FilmPosition, isSending: boolean) => AnswerOf<T>;
