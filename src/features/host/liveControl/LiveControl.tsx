@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { scoresByHand } from "@/domain/answering/registry";
+import type { ScreenView } from "@/domain/screenSequence/describeScreen";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/features/host/shared/ActionErrorProvider";
@@ -12,6 +13,7 @@ import { useAnsweredTeamIds } from "@/features/shared/answers/useAnsweredTeamIds
 import { useScores } from "@/features/shared/scores/useScores";
 import { TvScreen } from "@/features/shared/tvScreens/TvScreen";
 import { useJoinUrl } from "@/features/shared/tvScreens/useJoinUrl";
+import { AllAnswers } from "./AllAnswers";
 import { AnswerStatusList } from "./AnswerStatusList";
 import { Corrections } from "./Corrections";
 import { EndGameButton } from "./EndGameButton";
@@ -55,8 +57,16 @@ function nextWaitsForPoints(view: RunningGame["view"], isLocked: boolean, scorin
   return left === 0 ? null : `Nästa väntar tills alla teckningar har poäng (${left} kvar).`;
 }
 
+// A question answered in the app whose answers are locked, on its question or answer screen, can
+// show every team's answer (D82); an activity, with nothing answered in the app, has none.
+export function showsAllAnswers(view: ScreenView, isQuestionLocked: boolean): boolean {
+  if (view.kind === "answer") return view.revealed !== null;
+  return view.kind === "question" && view.answeredInApp && isQuestionLocked;
+}
+
 // The hosts' view of the night: what the TV shows now and what comes next, both drawn as the TV
 // draws them but silent, with the controls for stepping on and for the question's timer and clip.
+
 export function LiveControl({ game }: { game: RunningGame }) {
   const teams = useQuery(api.teams.queries.listTeams, { gameId: game._id }) ?? [];
   const next = useHostQuery(api.games.queries.getNextScreen, { gameId: game._id });
@@ -146,6 +156,19 @@ export function LiveControl({ game }: { game: RunningGame }) {
           )}
           {handTitle && handScoring && questionOnScreen && (
             <HandScoring gameId={gameId} questionId={questionOnScreen} title={handTitle} scoring={handScoring} teams={teams} />
+          )}
+          {/* Who answered what, for a question with nothing to judge, once its answers are locked (D82). */}
+          {review === null && questionOnScreen && showsAllAnswers(game.view, game.isQuestionLocked) && (
+            <section className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
+              <h3 className="font-medium">Svaren</h3>
+              <AllAnswers
+                gameId={gameId}
+                questionId={questionOnScreen}
+                prompt={game.view.kind === "question" || game.view.kind === "answer" ? game.view.prompt : ""}
+                unjudged={0}
+                leaderboard={(scores ?? []).map((score) => score._id)}
+              />
+            </section>
           )}
           {review && questionOnScreen && (game.view.kind === "question" || game.view.kind === "answer") && (
             <ReviewList

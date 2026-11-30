@@ -1,10 +1,14 @@
 import { v } from "convex/values";
 import type { AnswerContent } from "../answers/answerContent";
 import type { QuestionContent } from "../questions/questionContent";
-import { reviewOf } from "@/domain/answering/registry";
+import { answeringOf, reviewOf } from "@/domain/answering/registry";
 import { isAnswerFor } from "@/domain/answers/isAnswerFor";
+import { isGivenAnswer } from "@/domain/answers/isGivenAnswer";
 import { isQuestionLocked } from "@/domain/answers/isQuestionLocked";
 import { givenNames, textOutcomes, type TypedReview, type Verdict } from "@/domain/review/typedReview";
+import { outcomesOfAnswers } from "@/domain/scoring/gradeAnswers";
+import type { Id } from "../_generated/dataModel";
+import { handPointsOf } from "../adjustments/handPointsOf";
 import { lockedAnswersOfQuestion } from "../answers/lockedAnswersOfQuestion";
 import { hostQuery } from "../auth/hostFunctions";
 import { teamsOfGame } from "../teams/teamsOfGame";
@@ -15,16 +19,13 @@ import { verdictsOfQuestion } from "./verdictsOfQuestion";
 // answers by label, whether it is open, and the names already given to right items outside an open
 // slot's key (D53).
 function slotsForHosts(review: TypedReview<QuestionContent, AnswerContent>, content: QuestionContent, verdicts: Verdict[]) {
-  const slots = review.slots(content);
-  const names = givenNames(slots, verdicts);
-  return slots.map(({ title, options, isOpen, answer }, slot) => ({
+  const names = givenNames(verdicts);
+  return review.slots(content).map(({ title, options, isOpen, answer }, slot) => ({
     title,
     answer: answer ?? null,
     options: options.map((option) => option.label),
     isOpen: isOpen === true,
-    names: names
-      .filter((given) => given.slot === slot)
-      .map((given) => given.name),
+    names: names.filter((given) => given.slot === slot).map((given) => given.name),
   }));
 }
 
@@ -61,37 +62,58 @@ export const getAllAnswers = hostQuery({
   handler: async (ctx, { gameId, questionId }) => {
     const game = await ctx.db.get("games", gameId);
     const question = await ctx.db.get("questions", questionId);
-    const review = question && reviewOf(question.content);
-    if (game === null || !question || !review || !isQuestionLocked(game, questionId)) return null;
+    const answering = question && answeringOf(question.content);
+    if (game === null || !question || !answering || !isQuestionLocked(game, questionId)) return null;
+    const review = reviewOf(question.content);
     const [teams, locked, verdicts] = await Promise.all([
       teamsOfGame(ctx, gameId),
       lockedAnswersOfQuestion(ctx, gameId, questionId),
-      verdictsOfQuestion(ctx, gameId, questionId),
+      review ? verdictsOfQuestion(ctx, gameId, questionId) : Promise.resolve([]),
     ]);
     const fitting = locked.filter((answer) => isAnswerFor(question.content, answer.content));
-    const outcomes = textOutcomes(
-      review,
-      question.content,
-      fitting.map((answer) => answer.content),
-      verdicts,
-    );
+    const answerOf = (teamId: Id<"teams">) => fitting.find((answer) => answer.teamId === teamId);
+    if (review) {
+      const outcomes = textOutcomes(
+        review,
+        question.content,
+        fitting.map((answer) => answer.content),
+        verdicts,
+      );
+      return {
+        slots: slotsForHosts(review, question.content, verdicts),
+        teams: teams.map(({ _id, name, colour }) => {
+          const index = fitting.findIndex((answer) => answer.teamId === _id);
+          const outcome = index === -1 ? null : outcomes[index];
+          const texts = (outcome?.texts ?? []).map(({ slot, text, written, result, target, byAi }) => ({
+            slot,
+            text,
+            written,
+            result,
+            byAi,
+            isJudged: target !== undefined,
+            target: target ?? null,
+          }));
+          // A team whose answer holds nothing that can count, such as only blank fields, didn't answer.
+          return { teamId: _id, name, colour, hasAnswered: texts.length > 0, points: outcome?.points ?? 0, texts, parts: [], strokes: null };
+        }),
+      };
+    }
+    // Every other type, to see who answered what (D82): each team's answer part by part, as its
+    // phone shows it, with its points; a drawing with the points the hosts gave it.
+    const outcomes = outcomesOfAnswers(question.content, fitting.map((answer) => answer.content), []);
+    const handPoints = answering.scoredByHand ? await handPointsOf(ctx, gameId, questionId) : [];
     return {
-      slots: slotsForHosts(review, question.content, verdicts),
+      slots: [],
       teams: teams.map(({ _id, name, colour }) => {
-        const index = fitting.findIndex((answer) => answer.teamId === _id);
-        const outcome = index === -1 ? null : outcomes[index];
-        const texts = (outcome?.texts ?? []).map(({ slot, text, written, result, target, isExact, byAi }) => ({
-          slot,
-          text,
-          written,
-          result,
-          isExact,
-          byAi,
-          isJudged: target !== undefined,
-          target: target ?? null,
-        }));
-        // A team whose answer holds nothing that can count, such as only blank fields, didn't answer.
-        return { teamId: _id, name, colour, hasAnswered: texts.length > 0, points: outcome?.points ?? 0, texts };
+        const answer = answerOf(_id);
+        const hasAnswered = answer !== undefined && isGivenAnswer(question.content, answer.content);
+        const outcome = answer ? outcomes[fitting.indexOf(answer)] : null;
+        const strokes = hasAnswered && answer.content.type === "drawing" ? answer.content.strokes : null;
+        // A drawing the hosts haven't given points yet has none, rather than 0.
+        const points = answering.scoredByHand
+          ? (handPoints.find((adjustment) => adjustment.teamId === _id)?.points ?? (hasAnswered ? null : 0))
+          : (outcome?.points ?? 0);
+        return { teamId: _id, name, colour, hasAnswered, points, texts: [], parts: hasAnswered && !answering.scoredByHand ? (outcome?.parts ?? []) : [], strokes };
       }),
     };
   },

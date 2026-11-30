@@ -10,7 +10,7 @@ import type { ShownMedia } from "@convex/media/linkScreenMedia";
 import type { ScreenView } from "@/domain/screenSequence/describeScreen";
 import { ActionErrorProvider } from "@/features/host/shared/ActionErrorProvider";
 import { HostSessionProvider } from "@/features/host/shared/HostSessionProvider";
-import { LiveControl } from "./LiveControl";
+import { LiveControl, showsAllAnswers } from "./LiveControl";
 
 const nextScreen = vi.fn();
 const mutations = { goToNextScreen: vi.fn(), goToPreviousScreen: vi.fn() };
@@ -245,5 +245,19 @@ describe("LiveControl", () => {
   it("links to the TV view", () => {
     renderControl();
     expect(screen.getByRole("link", { name: "Öppna TV-vyn" })).toHaveAttribute("href", "/tv");
+  });
+});
+
+describe("showsAllAnswers", () => {
+  const question = { kind: "question", isTrip: false, roundNumber: 1, filmNumber: null, questionNumber: 1, prompt: "?", description: "", answeredInApp: true, shown: null } as const;
+  it("shows every team's answer on the answer screen, and on a question once its answers lock (D82)", () => {
+    const answer = { kind: "answer", isTrip: false, roundNumber: 1, filmNumber: null, questionNumber: 1, prompt: "?", description: "" } as const;
+    expect(showsAllAnswers({ ...answer, revealed: { type: "number", answer: 18, unit: "", guesses: [] } } as never, false)).toBe(true);
+    // An answer screen revealing nothing answered in the app has nothing to show.
+    expect(showsAllAnswers({ ...answer, revealed: null }, false)).toBe(false);
+    expect(showsAllAnswers(question, true)).toBe(true);
+    expect(showsAllAnswers(question, false)).toBe(false);
+    expect(showsAllAnswers({ ...question, answeredInApp: false }, true)).toBe(false);
+    expect(showsAllAnswers({ kind: "lobby" }, true)).toBe(false);
   });
 });

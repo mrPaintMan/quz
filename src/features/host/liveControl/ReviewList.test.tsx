@@ -74,7 +74,7 @@ describe("ReviewList", () => {
 
   it("asks which ingredient a text counts as", async () => {
     renderList({ slots: [slot("", ["Vodka", "Kahlúa"])], items: [item(0, "kahlua")], aiStatus: null });
-    await userEvent.click(screen.getByRole("button", { name: "Kahlúa" }));
+    await userEvent.selectOptions(screen.getByLabelText("Samma som…"), "Kahlúa");
     expect(judgeText).toHaveBeenCalledWith({ gameId, questionId, slot: 0, text: "kahlua", target: 1 });
   });
 

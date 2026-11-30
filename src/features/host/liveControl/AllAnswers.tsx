@@ -1,7 +1,6 @@
 "use client";
 
 import type { FunctionReturnType } from "convex/server";
-import { Check } from "lucide-react";
 import { useState } from "react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -12,13 +11,15 @@ import { formatPoints } from "@/domain/scoring/formatPoints";
 import { useRunAction } from "@/features/host/shared/ActionErrorProvider";
 import { useHostMutation } from "@/features/host/shared/useHostMutation";
 import { useHostQuery } from "@/features/host/shared/useHostQuery";
+import { DrawingPicture } from "@/features/shared/drawing/DrawingPicture";
 import { TeamDot } from "@/features/shared/teams/TeamDot";
 import { VerdictChoices } from "./VerdictChoices";
 
 type AllAnswersState = NonNullable<FunctionReturnType<typeof api.verdicts.queries.getAllAnswers>>;
 type TeamAnswers = AllAnswersState["teams"][number];
 
-const isPending = (team: TeamAnswers) => team.texts.some((text) => !text.isJudged);
+// Waiting on the hosts: a text without a verdict, or a drawing they haven't given points yet.
+const isPending = (team: TeamAnswers) => team.points === null || team.texts.some((text) => !text.isJudged);
 
 // Teams with a text still waiting for a verdict first, then the rest as the leaderboard ranks them;
 // worked out once as the window opens, so no block moves under a host's finger while judging.
@@ -44,7 +45,7 @@ function TeamBlock({ team, teams, all, onJudge }: { team: TeamAnswers; teams: Te
         {isPending(team) ? (
           <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">Bedöms…</span>
         ) : (
-          <span className={team.points > 0 ? "text-primary" : "text-muted-foreground"}>{formatPoints(team.points)}</span>
+          <span className={(team.points ?? 0) > 0 ? "text-primary" : "text-muted-foreground"}>{formatPoints(team.points ?? 0)}</span>
         )}
       </header>
       {!team.hasAnswered && <p className="py-1.5 text-sm text-muted-foreground">Svarade inte.</p>}
@@ -65,25 +66,34 @@ function TeamBlock({ team, teams, all, onJudge }: { team: TeamAnswers; teams: Te
                 {/* Another form of an item the team already has scores nothing (D53). */}
                 {text.result === "repeat" && <span className="block text-xs text-muted-foreground">Räknas redan</span>}
               </span>
-              {/* A text the key spells always counts, so it has nothing to judge (D72). */}
-              {text.isExact ? (
-                // Another spelling of an item already counted scores nothing; "Räknas redan" says so.
-                text.result === "right" && (
-                  <span className="flex items-center gap-1 px-1 text-sm font-semibold text-primary">
-                    <Check aria-hidden className="size-4" />
-                    Rätt
-                  </span>
-                )
-              ) : (
-                <>
-                  <VerdictChoices slot={slot} item={text} onChoose={(target) => onJudge(text.slot, text.text, target)} />
-                  {others.length > 0 && <p className="w-full text-xs text-muted-foreground">Gäller även {others.join(", ")}</p>}
-                </>
-              )}
+              <VerdictChoices slot={slot} item={text} onChoose={(target) => onJudge(text.slot, text.text, target)} />
+              {others.length > 0 && <p className="w-full text-xs text-muted-foreground">Gäller även {others.join(", ")}</p>}
             </li>
           );
         })}
       </ul>
+      {/* A type without texts to judge: what the team answered, part by part, as its phone shows it (D82). */}
+      {team.parts.length > 0 && (
+        <ul className="flex flex-col">
+          {team.parts.map((part, index) => (
+            <li key={index} className="flex flex-wrap items-baseline gap-x-2 border-t py-1.5 text-sm first:border-t-0">
+              <span className="min-w-0 flex-1 break-words">
+                {part.label !== "" && <span className="text-muted-foreground">{part.label} · </span>}
+                {part.given === "" ? <span className="text-muted-foreground">–</span> : part.given}
+                {part.result === "wrong" && part.correct !== "" && <span className="ml-2 text-muted-foreground">rätt: {part.correct}</span>}
+              </span>
+              {part.result === "right" ? (
+                <span className="font-semibold text-primary">✓ {formatPoints(part.points)}</span>
+              ) : (
+                <span aria-label="Fel" className="font-semibold text-destructive">
+                  ✕
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {team.strokes && <DrawingPicture strokes={team.strokes} label={`${team.name}s teckning`} className="mt-1 w-40 self-start" />}
     </section>
   );
 }
@@ -111,10 +121,9 @@ type AllAnswersProps = {
   leaderboard: string[];
 };
 
-// Every team's answers to a typed question, to see who got what and to change a verdict, the AI's
-// included (D65): a block per team with Rätt / Fel on every judged or waiting text, a fixed "Rätt" on
-// one the key spells (D72), the AI's verdicts marked, and "Bedöms…" while a text waits. Read only
-// while open.
+// Every team's answers to a typed question, to see who got what and to change any verdict, the
+// AI's or an exact match's included (D65): a block per team with Rätt / Fel on every text, the AI's
+// verdicts marked, and "Bedöms…" while a text waits. Read only while open.
 export function AllAnswers({ gameId, questionId, prompt, unjudged, leaderboard }: AllAnswersProps) {
   const [isOpen, setIsOpen] = useState(false);
   const all = useHostQuery(api.verdicts.queries.getAllAnswers, isOpen ? { gameId, questionId } : "skip");
