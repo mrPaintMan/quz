@@ -81,7 +81,6 @@ describe("ListInput", () => {
     expect(screen.queryByLabelText("Nytt svar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ta bort Oslo" })).not.toBeInTheDocument();
     expect(screen.getByText("1 svar")).toBeInTheDocument();
-    expect(screen.queryByText("Bara tillagda svar räknas.")).not.toBeInTheDocument();
   });
 
   it("adds what is still typed when the input closes, as the time runs out (D80)", async () => {

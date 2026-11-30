@@ -24,8 +24,7 @@ export function ListInput({ answer, disabled, onChange }: AnswerInputProps<"list
     setProblem(null);
   };
 
-  // Adds what is typed; also when the field loses focus, such as on tapping "Skicka svar", so a last
-  // answer isn't lost. Pressing "Lägg till" keeps the keyboard up for the next one.
+  // Adds what is typed; also when the field loses focus, so a last answer isn't lost. Pressing "Lägg till" keeps the keyboard up for the next one.
   const add = (keepFocus: boolean) => {
     const item = text.trim();
     if (keepFocus) field.current?.focus();
@@ -45,7 +44,7 @@ export function ListInput({ answer, disabled, onChange }: AnswerInputProps<"list
   useEffect(() => {
     const item = typed.current.trim();
     if (!disabled || item === "") return;
-    typed.current = "";
+    changeText("");
     const isNew = !items.some((existing) => normalizeForComparison(existing) === normalizeForComparison(item));
     if (isNew && items.length < MAX_LIST_ITEMS) onChange({ type: "list", items: [...items, item] });
   }, [disabled, items, onChange]);

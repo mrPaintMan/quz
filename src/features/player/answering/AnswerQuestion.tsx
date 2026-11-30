@@ -102,7 +102,8 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
         disabled={isLocked || isClosedForSending}
         onChange={(next) => {
           setDraft(next);
-          if (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS) drafts.saveNow(next);
+          // A list has nothing to send, so each change is saved at once, ready for the hosts' Nästa (D80).
+          if (isLockedByTime || (secondsLeft !== null && secondsLeft <= SAVE_AT_ONCE_SECONDS)) drafts.saveNow(next);
           else drafts.schedule(next);
         }}
         onSend={(content) => void send(content)}
@@ -121,7 +122,9 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
             Inget svar sparades.
           </p>
         ) : isLockedByTime ? (
-          <p className="text-sm text-muted-foreground">{secondsLeft === null ? "Svaren låses när frågan stängs." : "Svaren låses när tiden är ute."}</p>
+          !isClosedForSending && (
+            <p className="text-sm text-muted-foreground">{secondsLeft === null ? "Svaren låses när frågan stängs." : "Svaren låses när tiden är ute."}</p>
+          )
         ) : (
           !sendsItself && (
           <>
