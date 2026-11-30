@@ -98,4 +98,14 @@ describe("ListInput", () => {
     rerender(<ListInput shown={shown} answer={{ type: "list", items: ["Rudolf"] }} imageUrls={{}} disabled onChange={onChange} />);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("empties the field once the answer it held is added at time out, so more time starts clean", async () => {
+    const onChange = vi.fn();
+    const props = { shown, imageUrls: {}, onChange };
+    const { rerender } = render(<ListInput {...props} answer={null} disabled={false} />);
+    await userEvent.type(screen.getByLabelText("Nytt svar"), "Comet");
+    rerender(<ListInput {...props} answer={null} disabled />);
+    rerender(<ListInput {...props} answer={{ type: "list", items: ["Comet"] }} disabled={false} />);
+    expect(screen.getByLabelText("Nytt svar")).toHaveValue("");
+  });
 });

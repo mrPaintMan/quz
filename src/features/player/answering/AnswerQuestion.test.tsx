@@ -195,4 +195,10 @@ describe("AnswerQuestion", () => {
     rerender(<AnswerQuestion teamId={teamId} questionId={questionId} shown={list} imageUrls={{}} secondsLeft={0} />);
     expect(mutations.saveAnswerDraft).toHaveBeenCalledWith({ teamId, questionId, content: { type: "list", items: ["Rudolf"] } });
   });
+
+  it("saves each answer added to a list at once, so Nästa finds it (D80)", async () => {
+    render(<AnswerQuestion teamId={teamId} questionId={questionId} shown={{ type: "list" }} imageUrls={{}} secondsLeft={null} />);
+    await user().type(screen.getByLabelText("Nytt svar"), "Rudolf{Enter}");
+    expect(mutations.saveAnswerDraft).toHaveBeenCalledWith({ teamId, questionId, content: { type: "list", items: ["Rudolf"] } });
+  });
 });
