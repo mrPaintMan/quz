@@ -39,6 +39,10 @@ const mapColors = {
   line: "#7a6880",
 };
 
+// The closest a map fitted to its markers zooms: about a region's width, as the radius circle
+// used to keep it (D85).
+const FIT_MAX_ZOOM = 8;
+
 // Five decimals is about a metre.
 const roundCoordinate = (value: number) => Math.round(value * 1e5) / 1e5;
 
@@ -183,12 +187,13 @@ export function createBorderMap(
     onUserMove(view);
   });
 
-  // Shows every marker, as a move of our own, when the map is asked to fit them.
+  // Shows every marker, as a move of our own, when the map is asked to fit them; never closer than
+  // a region's width, so pins close together or the right place alone still show where they are.
   const fit = () => {
     if (!fitToMarkers || markerPlaces.length === 0) return;
     const bounds = L.latLngBounds(markerPlaces.map(({ lat, lng }) => [lat, lng] as [number, number]));
     movingByCode = true;
-    map.fitBounds(bounds, { padding: [24, 24], maxZoom: MAP_ZOOM.max, animate: false });
+    map.fitBounds(bounds, { padding: [24, 24], maxZoom: FIT_MAX_ZOOM, animate: false });
     movingByCode = false;
     lastView = readView(map);
   };

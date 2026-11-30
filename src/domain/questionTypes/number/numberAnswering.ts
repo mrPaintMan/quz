@@ -25,7 +25,6 @@ function gradeByTiers(content: NumberContent, tiers: Extract<NumberContent["scor
   return Math.max(0, ...reached.map((tier) => tier.points ?? 0));
 }
 
-
 export const numberAnswering: AnsweringRules<"number", NumberShown, NumberRevealed> = {
   // The teams type their guess; there is nothing to show but the question.
   show: () => ({ type: "number" }),

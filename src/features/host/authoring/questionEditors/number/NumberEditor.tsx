@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { removeAt } from "@/domain/ordering/removeAt";
 import { replaceAt } from "@/domain/ordering/replaceAt";
-import { DEFAULT_RANK_POINTS } from "@/domain/scoring/pointsByCloseness";
+import { defaultRankPoints } from "@/domain/scoring/pointsByCloseness";
 import { NumberField } from "@/features/host/authoring/questionEditors/fields/NumberField";
 import { RankPointsField } from "@/features/host/authoring/questionEditors/fields/RankPointsField";
 import { RemoveRowButton } from "@/features/host/authoring/shared/RemoveRowButton";
@@ -31,7 +31,7 @@ export function NumberEditor({ content, onChange }: QuestionEditorProps<"number"
         <Button
           variant={scoring.mode === "closest" ? "default" : "outline"}
           aria-pressed={scoring.mode === "closest"}
-          onClick={() => onChange({ ...content, scoring: { mode: "closest", pointsByRank: DEFAULT_RANK_POINTS } })}
+          onClick={() => onChange({ ...content, scoring: { mode: "closest", pointsByRank: defaultRankPoints() } })}
         >
           Närmast vinner
         </Button>

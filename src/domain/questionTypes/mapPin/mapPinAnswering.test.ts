@@ -36,9 +36,9 @@ describe("mapPinAnswering", () => {
     expect(pointsOf(mapPinAnswering.outcomes(content, [pinned(uppsala), pinned(uppsala), pinned(gothenburg)]))).toEqual([3, 3, 0]);
   });
 
-  it("scores nothing on a question still scored by a radius, or without a target", () => {
+  it("scores a question still scored by a radius as the migration will, and nothing without a target", () => {
     const { pointsByRank: _, ...radius } = { ...content, radiusMeters: 100_000, points: 3 };
-    expect(pointsOf(mapPinAnswering.outcomes(radius, [pinned(uppsala)]))).toEqual([0]);
+    expect(pointsOf(mapPinAnswering.outcomes(radius, [pinned(uppsala), pinned(gothenburg), pinned(malmo)]))).toEqual([3, 2, 1]);
     expect(mapPinAnswering.outcomes({ ...content, target: null }, [pinned(uppsala)])[0]).toMatchObject({ points: 0, parts: [{ given: "" }] });
   });
 

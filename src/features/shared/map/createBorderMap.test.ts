@@ -259,7 +259,8 @@ describe("createBorderMap", () => {
       onUserMove,
       loadShapes: vi.fn(() => Promise.resolve(shapes)),
     });
-    expect(leaflet.map.fitBounds).toHaveBeenCalledWith({ points: [[59, 18], [60, 15]] }, expect.objectContaining({ padding: [24, 24] }));
+    // Never closer than a region's width, so the right place alone still shows where it is.
+    expect(leaflet.map.fitBounds).toHaveBeenCalledWith({ points: [[59, 18], [60, 15]] }, expect.objectContaining({ padding: [24, 24], maxZoom: 8 }));
     expect(onUserMove).not.toHaveBeenCalled();
     controller.setMarkers([{ at: { lat: 61, lng: 14 }, colour: "", kind: "target" }]);
     expect(leaflet.map.fitBounds).toHaveBeenLastCalledWith({ points: [[61, 14]] }, expect.anything());

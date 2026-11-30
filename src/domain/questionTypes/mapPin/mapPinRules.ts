@@ -4,7 +4,7 @@ import { highestPoints } from "@/domain/questionTypes/highestPoints";
 import { problemIf } from "@/domain/questionTypes/problemIf";
 import type { QuestionTypeRules } from "@/domain/questionTypes/questionTypeRules";
 import { findRankProblems } from "@/domain/questionTypes/rankScoring";
-import { DEFAULT_RANK_POINTS } from "@/domain/scoring/pointsByCloseness";
+import { defaultRankPoints } from "@/domain/scoring/pointsByCloseness";
 import { pointsByRankOf } from "./pointsByRankOf";
 
 type MapPinContent = ContentOf<"mapPin">;
@@ -30,7 +30,7 @@ export const mapPinRules: QuestionTypeRules<MapPinContent> = {
   createEmptyContent: () => ({
     type: "mapPin",
     target: null,
-    pointsByRank: DEFAULT_RANK_POINTS,
+    pointsByRank: defaultRankPoints(),
     initialView: { center: SWEDEN, zoom: 4 },
   }),
   maxPoints: (content) => highestPoints(pointsByRankOf(content)),
