@@ -11,6 +11,7 @@ import { formatPoints } from "@/domain/scoring/formatPoints";
 import { useRunAction } from "@/features/host/shared/ActionErrorProvider";
 import { useHostMutation } from "@/features/host/shared/useHostMutation";
 import { useHostQuery } from "@/features/host/shared/useHostQuery";
+import { DrawingPicture } from "@/features/shared/drawing/DrawingPicture";
 import { TeamDot } from "@/features/shared/teams/TeamDot";
 import { VerdictChoices } from "./VerdictChoices";
 
@@ -70,6 +71,28 @@ function TeamBlock({ team, teams, all, onJudge }: { team: TeamAnswers; teams: Te
           );
         })}
       </ul>
+      {/* A type without texts to judge: what the team answered, part by part, as its phone shows it (D82). */}
+      {team.parts.length > 0 && (
+        <ul className="flex flex-col">
+          {team.parts.map((part, index) => (
+            <li key={index} className="flex flex-wrap items-baseline gap-x-2 border-t py-1.5 text-sm first:border-t-0">
+              <span className="min-w-0 flex-1 break-words">
+                {part.label !== "" && <span className="text-muted-foreground">{part.label} · </span>}
+                {part.given === "" ? <span className="text-muted-foreground">–</span> : part.given}
+                {part.result === "wrong" && part.correct !== "" && <span className="ml-2 text-muted-foreground">rätt: {part.correct}</span>}
+              </span>
+              {part.result === "right" ? (
+                <span className="font-semibold text-primary">✓ {formatPoints(part.points)}</span>
+              ) : (
+                <span aria-label="Fel" className="font-semibold text-destructive">
+                  ✕
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {team.strokes && <DrawingPicture strokes={team.strokes} label={`${team.name}s teckning`} className="mt-1 w-40 self-start" />}
     </section>
   );
 }

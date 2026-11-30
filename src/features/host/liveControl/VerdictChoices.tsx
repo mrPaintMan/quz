@@ -2,56 +2,39 @@ import { Button } from "@/components/ui/button";
 import { normalizeForComparison } from "@/domain/questionTypes/normalizeForComparison";
 import type { Target } from "@/domain/review/typedReview";
 
-// Up to this many accepted answers get a button each; a longer key is picked from a list.
-const MAX_BUTTONS = 5;
-
 type Slot = { options: string[]; isOpen: boolean; names: string[] };
 type Item = { written: string; isJudged: boolean; target: Target };
 
-// How the hosts judge one text: Rätt (or which accepted answer it counts as) or Fel. In a list,
-// Rätt counts it as an item of its own, and "Samma som …" as a key item or an item already named,
-// so two forms of one answer score once (D53).
-export function VerdictChoices({ slot, item, onChoose }: { slot: Slot; item: Item; onChoose: (target: Target) => void }) {
-  const isChosen = (target: Target) => item.isJudged && item.target === target;
-  const wrong = (
-    <Button size="sm" variant={isChosen(null) ? "default" : "outline"} aria-pressed={isChosen(null)} onClick={() => onChoose(null)}>
-      Fel
-    </Button>
-  );
-  if (!slot.isOpen && slot.options.length <= MAX_BUTTONS) {
-    return (
-      <div className="flex flex-wrap gap-1.5">
-        {slot.options.map((label, target) => (
-          <Button key={target} size="sm" variant={isChosen(target) ? "default" : "outline"} aria-pressed={isChosen(target)} onClick={() => onChoose(target)}>
-            {slot.options.length === 1 ? "Rätt" : label}
-          </Button>
-        ))}
-        {wrong}
-      </div>
-    );
-  }
+const isSameName = (a: string, b: string) => normalizeForComparison(a) === normalizeForComparison(b);
 
-  const own = normalizeForComparison(item.written);
-  const isOwn = item.isJudged && typeof item.target === "string" && normalizeForComparison(item.target) === own;
+// How the hosts judge one text: Rätt and Fel, and where a text could count as more than one item,
+// a list ingredients' and lists' "Samma som …" to pick which (D82). Rätt is lit while the text
+// counts, whatever as; pressing it counts it as it stands: as the item it already counts as, a
+// key's one answer, or, in a list, an item of its own named as written. In a list, "Samma som …"
+// also offers the items already named, so two forms of one answer score once (D53).
+export function VerdictChoices({ slot, item, onChoose }: { slot: Slot; item: Item; onChoose: (target: Target) => void }) {
+  const isRight = item.isJudged && item.target !== null;
+  const isWrong = item.isJudged && item.target === null;
+  const rightTarget: Target | undefined = isRight ? item.target : slot.isOpen ? item.written : slot.options.length === 1 ? 0 : undefined;
+
   const choices = [
     ...slot.options.map((label, index) => ({ value: `#${index}`, label, target: index as Target })),
-    ...slot.names.filter((name) => normalizeForComparison(name) !== own).map((name) => ({ value: `=${name}`, label: name, target: name as Target })),
+    ...(slot.isOpen ? slot.names.filter((name) => !isSameName(name, item.written)).map((name) => ({ value: `=${name}`, label: name, target: name as Target })) : []),
   ];
-  const isTarget = (target: Target) =>
-    typeof target === "string" && typeof item.target === "string" ? normalizeForComparison(target) === normalizeForComparison(item.target) : target === item.target;
-  const chosen = item.isJudged && !isOwn ? choices.find((choice) => isTarget(choice.target))?.value : undefined;
-  const prompt = slot.isOpen ? "Samma som…" : "Rätt som…";
+  const offersChoices = (slot.isOpen || slot.options.length > 1) && choices.length > 0;
+  const isTarget = (target: Target) => (typeof target === "string" && typeof item.target === "string" ? isSameName(target, item.target) : target === item.target);
+  // The item it counts as, unless that is itself in a list.
+  const isOwn = typeof item.target === "string" && isSameName(item.target, item.written);
+  const chosen = isRight && !isOwn ? choices.find((choice) => isTarget(choice.target))?.value : undefined;
 
   return (
     <div className="flex flex-wrap gap-1.5">
-      {slot.isOpen && (
-        <Button size="sm" variant={isOwn ? "default" : "outline"} aria-pressed={isOwn} onClick={() => onChoose(item.written)}>
-          Rätt
-        </Button>
-      )}
-      {choices.length > 0 && (
+      <Button size="sm" variant={isRight ? "default" : "outline"} aria-pressed={isRight} disabled={rightTarget === undefined} onClick={() => rightTarget !== undefined && onChoose(rightTarget)}>
+        Rätt
+      </Button>
+      {offersChoices && (
         <select
-          aria-label={prompt}
+          aria-label="Samma som…"
           value={chosen ?? ""}
           onChange={(event) => {
             const choice = choices.find((candidate) => candidate.value === event.target.value);
@@ -60,7 +43,7 @@ export function VerdictChoices({ slot, item, onChoose }: { slot: Slot; item: Ite
           className={`h-8 max-w-44 rounded-lg border pl-2.5 pr-8 text-sm ${chosen ? "border-primary bg-primary text-primary-foreground" : "bg-background"}`}
         >
           <option value="" disabled>
-            {prompt}
+            Samma som…
           </option>
           {choices.map((choice) => (
             <option key={choice.value} value={choice.value}>
@@ -69,7 +52,9 @@ export function VerdictChoices({ slot, item, onChoose }: { slot: Slot; item: Ite
           ))}
         </select>
       )}
-      {wrong}
+      <Button size="sm" variant={isWrong ? "default" : "outline"} aria-pressed={isWrong} onClick={() => onChoose(null)}>
+        Fel
+      </Button>
     </div>
   );
 }

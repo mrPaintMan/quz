@@ -10,7 +10,7 @@ import type { ShownMedia } from "@convex/media/linkScreenMedia";
 import type { ScreenView } from "@/domain/screenSequence/describeScreen";
 import { ActionErrorProvider } from "@/features/host/shared/ActionErrorProvider";
 import { HostSessionProvider } from "@/features/host/shared/HostSessionProvider";
-import { LiveControl } from "./LiveControl";
+import { answersShowAll, LiveControl } from "./LiveControl";
 
 const nextScreen = vi.fn();
 const mutations = { goToNextScreen: vi.fn(), goToPreviousScreen: vi.fn() };
@@ -245,5 +245,16 @@ describe("LiveControl", () => {
   it("links to the TV view", () => {
     renderControl();
     expect(screen.getByRole("link", { name: "Öppna TV-vyn" })).toHaveAttribute("href", "/tv");
+  });
+});
+
+describe("answersShowAll", () => {
+  const question = { kind: "question", isTrip: false, roundNumber: 1, filmNumber: null, questionNumber: 1, prompt: "?", description: "", answeredInApp: true, shown: null } as const;
+  it("shows every team's answer on the answer screen, and on a question once its answers lock (D82)", () => {
+    expect(answersShowAll({ kind: "answer", isTrip: false, roundNumber: 1, filmNumber: null, questionNumber: 1, prompt: "?", description: "", revealed: null }, false)).toBe(true);
+    expect(answersShowAll(question, true)).toBe(true);
+    expect(answersShowAll(question, false)).toBe(false);
+    expect(answersShowAll({ ...question, answeredInApp: false }, true)).toBe(false);
+    expect(answersShowAll({ kind: "lobby" }, true)).toBe(false);
   });
 });

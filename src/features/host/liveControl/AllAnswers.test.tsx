@@ -22,7 +22,7 @@ const gameId = "game1" as Id<"games">;
 const questionId = "q1" as Id<"questions">;
 const slot = (title: string, options: string[]) => ({ title, answer: null, options, isOpen: false, names: [] });
 const text = (written: string, extra = {}) => ({ slot: 0, text: written.toLowerCase(), written, isJudged: true, target: 0, byAi: false, result: "right", ...extra });
-const team = (teamId: string, name: string, texts: ReturnType<typeof text>[], points = 0) => ({ teamId, name, colour: "red", hasAnswered: texts.length > 0, points, texts });
+const team = (teamId: string, name: string, texts: ReturnType<typeof text>[], points = 0) => ({ teamId, name, colour: "red", hasAnswered: texts.length > 0, points, texts, parts: [], strokes: null });
 
 const saffron = {
   slots: [slot("", ["Saffran"])],
@@ -140,5 +140,25 @@ describe("orderTeams", () => {
   it("puts teams missing from the leaderboard last", () => {
     const teams = [team("t9", "Nya", [text("Saffran")]), team("t1", "Tomtarna", [text("Saffran")])] as unknown as Teams;
     expect(orderTeams(teams, ["t1"]).map((each) => each.name)).toEqual(["Tomtarna", "Nya"]);
+  });
+
+  it("shows a question without texts to judge part by part, and a drawing as its picture (D82)", async () => {
+    const part = (given: string, result: "right" | "wrong", points: number, correct = "") => ({ label: "", given, result, correct, points });
+    all.mockReturnValue({
+      slots: [],
+      teams: [
+        { ...team("t1", "Tomtarna", [], 2), hasAnswered: true, parts: [part("Saffran", "right", 2)] },
+        { ...team("t2", "Renarna", []), hasAnswered: true, parts: [part("Kanel", "wrong", 0, "Saffran")] },
+        { ...team("t3", "Glöggarna", [], 3), hasAnswered: true, strokes: [{ colour: "red", points: [0.1, 0.2, 0.3, 0.4] }] },
+      ],
+    });
+    renderAll(["t1", "t2", "t3"]);
+    await open();
+    expect(block("Tomtarna").getByText("Saffran")).toBeInTheDocument();
+    expect(block("Tomtarna").getByText("✓ 2 p")).toBeInTheDocument();
+    expect(block("Renarna").getByText("rätt: Saffran")).toBeInTheDocument();
+    expect(block("Renarna").getByLabelText("Fel")).toBeInTheDocument();
+    expect(block("Glöggarna").getByRole("img", { name: "Glöggarnas teckning" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rätt" })).not.toBeInTheDocument();
   });
 });

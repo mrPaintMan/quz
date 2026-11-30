@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { api } from "../_generated/api";
-import { host } from "../test.setup";
+import { atDrawing, redDrawing } from "../adjustments/handPoints.setup";
+import { host, setupConvexTest } from "../test.setup";
 import { reviewIn, setup, setupList } from "./reviewGame.setup";
 
 describe("getReview", () => {
@@ -87,3 +88,37 @@ describe("getAllAnswers", () => {
   });
 });
 
+describe("getAllAnswers on a question with nothing to judge (D82)", () => {
+  it("gives each team's answer part by part, with its points, and who didn't answer", async () => {
+    const t = setupConvexTest();
+    const { gameId, questionId } = await t.run(async (ctx) => {
+      const quizId = await ctx.db.insert("quizzes", { title: "Julquiz", year: 2026, updatedAt: 0 });
+      const roundId = await ctx.db.insert("rounds", { quizId, position: 0, title: "Jul", kind: "questions" });
+      const content = { type: "multipleChoice" as const, options: ["Kanel", "Saffran"].map((text) => ({ text, imageId: null })), correctIndex: 1, points: 2 };
+      const questionId = await ctx.db.insert("questions", { quizId, roundId, position: 0, prompt: "Vilken krydda?", timeLimitSeconds: null, media: null, hostNotes: "", content });
+      const gameId = await ctx.db.insert("games", { quizId, endedAt: null, screen: { kind: "answer", questionId }, screenIndex: 2, closedQuestionIds: [questionId] });
+      const team = (name: string, colour: "red" | "blue" | "green") => ctx.db.insert("teams", { gameId, name, colour });
+      const [red, blue] = [await team("Röda", "red"), await team("Blå", "blue")];
+      await team("Gröna", "green");
+      await ctx.db.insert("answers", { gameId, teamId: red, questionId, content: { type: "multipleChoice", optionIndex: 1 }, lockedAt: 1 });
+      await ctx.db.insert("answers", { gameId, teamId: blue, questionId, content: { type: "multipleChoice", optionIndex: 0 }, lockedAt: 1 });
+      return { gameId, questionId };
+    });
+    const all = await t.query(api.verdicts.queries.getAllAnswers, { ...host, gameId, questionId });
+    expect(all?.slots).toEqual([]);
+    const [red, blue, green] = all?.teams ?? [];
+    expect(red).toMatchObject({ name: "Röda", hasAnswered: true, points: 2, texts: [], strokes: null });
+    expect(red.parts[0]).toMatchObject({ given: "B · Saffran", result: "right" });
+    expect(blue).toMatchObject({ hasAnswered: true, points: 0 });
+    expect(blue.parts[0]).toMatchObject({ given: "A · Kanel", result: "wrong", correct: "B · Saffran" });
+    expect(green).toMatchObject({ hasAnswered: false, points: 0, parts: [] });
+  });
+
+  it("gives a drawing with the points the hosts gave it", async () => {
+    const { t, gameId, drawingId, red, blue } = await atDrawing();
+    await t.run((ctx) => ctx.db.insert("adjustments", { gameId, teamId: red, questionId: drawingId, points: 3 }));
+    const all = await t.query(api.verdicts.queries.getAllAnswers, { ...host, gameId, questionId: drawingId });
+    expect(all?.teams.find((team) => team.teamId === red)).toMatchObject({ hasAnswered: true, points: 3, strokes: redDrawing.strokes, parts: [] });
+    expect(all?.teams.find((team) => team.teamId === blue)).toMatchObject({ hasAnswered: false, points: 0, strokes: null });
+  });
+});
