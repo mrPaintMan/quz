@@ -51,12 +51,12 @@ function pineOf(view: ScreenView): "bed" | "corners" | "none" {
 }
 
 // The screen, with a Julquiz's decorations behind it. The wrapper stacks the decorations under the
-// screen's content, and its data attribute gives the titles their Christmas font; it keeps the
-// screen clear of the lights along the top and the pine along the bottom.
+// screen's content, and its data attribute gives the titles their Christmas font. The screen is
+// laid out as without them: they are background, and may lie under its content (D77).
 export function TvScreen(props: TvScreenProps) {
   const isChristmas = props.isChristmas === true;
   return (
-    <div className={`relative isolate flex min-h-0 flex-1 flex-col ${isChristmas ? "pt-[3cqw] pb-[1.5cqw]" : ""}`} data-julquiz={isChristmas ? "" : undefined}>
+    <div className="relative isolate flex min-h-0 flex-1 flex-col" data-julquiz={isChristmas ? "" : undefined}>
       {isChristmas && <TvDecor corners={pineOf(props.view) === "corners"} />}
       <ScreenContent {...props} isChristmas={isChristmas} />
     </div>
@@ -95,21 +95,29 @@ function ScreenContent(props: TvScreenProps & { isChristmas: boolean }) {
           {view.shown && <ShownQuestionDisplay shown={view.shown} imageUrls={imageUrls} />}
           {view.shown && answeredCount !== null && (
             // A trip's guess is sent by pulling the brake (D63).
-            <p className="mt-auto shrink-0 text-[2cqw] text-muted-foreground">{`${answeredCount} av ${teams.length} lag har ${sendsWithBrake(view.shown.type) ? "bromsat" : "svarat"}`}</p>
+            // On a Julquiz it keeps clear of the pine in the lower left corner (D78).
+            <p className={`mt-auto shrink-0 text-[2cqw] text-muted-foreground ${isChristmas ? "pl-[7cqw]" : ""}`}>{`${answeredCount} av ${teams.length} lag har ${sendsWithBrake(view.shown.type) ? "bromsat" : "svarat"}`}</p>
           )}
         </TvFrame>
       );
     case "answer": {
+      // The question's picture stays on its question: the answer screen has the room for the
+      // answer (D78). A sound or a clip may still be needed, such as a song to name.
+      const answerMedia = media?.kind === "image" ? null : media;
       const placesMedia = view.revealed !== null && answerPlacesMedia(view.revealed.type);
       return (
         <TvFrame eyebrow={screenEyebrow(view)} title={view.prompt} description={view.description}>
-          {/* A type that places the picture itself, such as beside a map, gets it there instead (D66). */}
-          {!placesMedia && mediaArea}
+          {/* A type that places the clip itself, such as beside a map, gets it there instead (D66). */}
+          {!placesMedia && answerMedia && (
+            <div className="flex min-h-0 flex-1 items-center justify-center">
+              <TvMedia media={answerMedia} playback={playback} silent={silent} />
+            </div>
+          )}
           {view.revealed && (
             <RevealedAnswerDisplay
               revealed={view.revealed}
               imageUrls={imageUrls}
-              media={placesMedia && media ? <TvMedia media={media} playback={playback} silent={silent} /> : undefined}
+              media={placesMedia && answerMedia ? <TvMedia media={answerMedia} playback={playback} silent={silent} /> : undefined}
             />
           )}
         </TvFrame>

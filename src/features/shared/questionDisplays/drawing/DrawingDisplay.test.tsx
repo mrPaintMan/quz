@@ -18,10 +18,16 @@ describe("DrawingAnswer", () => {
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Tomtarna", "Renarna"]);
   });
 
-  it("spreads more than four drawings over three columns", () => {
-    const drawings = ["A", "B", "C", "D", "E"].map(drawing);
+  it.each([
+    [3, 3, 1],
+    [4, 4, 1],
+    [5, 3, 2],
+    [8, 4, 2],
+    [12, 6, 2],
+  ])("lays %i drawings out in %i columns and %i rows, as large as the short height allows (D77)", (count, columns, rows) => {
+    const drawings = Array.from({ length: count }, (_, index) => drawing(`Lag ${index + 1}`));
     render(<DrawingAnswer revealed={{ type: "drawing", drawings }} imageUrls={{}} />);
-    expect(screen.getByRole("list")).toHaveStyle({ gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(2, minmax(0, 1fr))" });
+    expect(screen.getByRole("list")).toHaveStyle({ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` });
   });
 
   it("says when no team drew anything", () => {
