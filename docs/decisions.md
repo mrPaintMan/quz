@@ -237,6 +237,9 @@ After the family's dry run, where the decorations threw screens off. Reopens D75
 **D78 · Answer screens without the question's picture, and a calmer title** (2026-11-30)
 From the user's review of the simulated night. An answer screen no longer shows the question's picture, everywhere: the answer has the room, such as Rita's drawings or Kartnål's map, which loses the picture D66 put beside it; a sound or a clip still plays there, as a song to name may be needed. On every screen with a title at the top, the line above the title ("Omgång 2 · Fråga 1") has more room above it (4.5 rather than 3 cqw) and sits closer to the title (0.1 rather than 0.5 cqw), and the title is a little smaller (4.4 rather than 5 cqw). On a Julquiz, "5 av 8 lag har svarat" moves 7 cqw to the right, clear of the pine in the lower left corner.
 
+**D79 · The lobby in two centred columns** (2026-11-30)
+From the user's review of the simulated night. The TV's lobby is two equal columns: the box with the QR code and the address centred in the left; in the right, centred, "Välkomna till" and the quiz's name over "Anmälda lag" and the teams, which flow in centred lines (`TeamList`). The lobby keeps a TvFrame's room around it but not its title across the top.
+
 ## Open questions
 
 - [ ] Convex document store fine, or Postgres (Supabase) with a keep-alive? (Leaning Convex, see D2.)
