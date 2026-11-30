@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Playback } from "@convex/games/playback";
+import { setServerClockOffset } from "@/features/shared/time/serverClock";
 import { usePlaybackSync } from "./usePlaybackSync";
 
 function Clip({ playback }: { playback: Playback | null }) {
@@ -32,6 +33,16 @@ describe("usePlaybackSync", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("catches up on the server's time, and places the clip again once that time is measured (D76)", async () => {
+    // This TV's clock is 3 s fast: before it knows, it places the clip 3 s too far in.
+    const { unmount } = await act(async () => render(<Clip playback={{ kind: "playing", startedAt: 3_000 }} />));
+    expect(clip().currentTime).toBe(7);
+    await act(async () => setServerClockOffset(-3_000));
+    expect(clip().currentTime).toBe(4);
+    unmount();
+    setServerClockOffset(0);
   });
 
   it("plays from the spot the playback has reached", async () => {

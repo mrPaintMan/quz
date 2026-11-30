@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Timer } from "@convex/games/timer";
+import { setServerClockOffset } from "@/features/shared/time/serverClock";
 import { useSecondsLeft } from "./useSecondsLeft";
 
 describe("useSecondsLeft", () => {
@@ -11,6 +12,14 @@ describe("useSecondsLeft", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    setServerClockOffset(0);
+  });
+
+  it("counts on the server's time, not this device's clock, which may be off (D76)", () => {
+    // This laptop's clock is 30 s fast: the server is 30 s behind it.
+    setServerClockOffset(-30_000);
+    const { result } = renderHook(() => useSecondsLeft({ kind: "running", endsAt: 130_000 }));
+    expect(result.current).toBe(60);
   });
 
   it("counts down while the timer runs", () => {

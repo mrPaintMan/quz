@@ -11,7 +11,7 @@ The dates are internal targets. Code quality (`docs/engineering.md`) wins if the
 
 ## Next up
 
-The feedback round from the user's test night (2026-11-11) is done, and the phone's result is drawn like each type's input (D59). Points by hand (D61), Rita (D62) and På spåret (D63) are done: every question type now has all four pieces, so M3's answering is complete. The second test night (2026-11-15) gave a new feedback round, done in this order, one PR each: bugs (D64), the admin view, the TV screens, the phones' results, descriptions on every question and Rita judged before its answer screen, Swedish provinces and US states on the map (D69), and På spåret's films without a cap and grouped more clearly in the editor (D70). M5's Christmas look is in as the Julquiz switch (D75); the score graph is postponed. Next: the dry run with friends on real phones, then whatever it turns up.
+The feedback round from the user's test night (2026-11-11) is done, and the phone's result is drawn like each type's input (D59). Points by hand (D61), Rita (D62) and På spåret (D63) are done: every question type now has all four pieces, so M3's answering is complete. The second test night (2026-11-15) gave a new feedback round, done in this order, one PR each: bugs (D64), the admin view, the TV screens, the phones' results, descriptions on every question and Rita judged before its answer screen, Swedish provinces and US states on the map (D69), and På spåret's films without a cap and grouped more clearly in the editor (D70). M5's Christmas look is in as the Julquiz switch (D75); the score graph is postponed. The family's dry run (2026-11-29) turned up a list of feedback; first the admin's timer running ahead (D76), then the Christmas decorations throwing the UI off.
 
 ## Milestones
 
@@ -96,7 +96,7 @@ Agreed with the user, in this order:
 ### M5 · Polish and launch (late November)
 - [x] Final visual design and Christmas theme: the Julquiz look, per quiz (D75)
 - [x] Custom domain (quz.nu)
-- [ ] Dry run with a few friends on real phones
+- [x] Dry run with the family on real phones (2026-11-29); its feedback is being worked through
 
 ### Before next year's larger night (architecture review, 2026-11-11)
 - [ ] Give the TV and the phones their own lighter live queries instead of all following `getRunningGame`, which rebuilds the sequence from the whole quiz on every change of the game (D35, D45, D53)
@@ -163,3 +163,4 @@ Agreed with the user, in this order:
 - 2026-11-28: The TV downloads the next screen's film while the screen before it shows and plays the copy at once, streaming as before if it isn't ready (D73). Tried on dev in the browser: the trip and a film played from their copies, and a reload streamed.
 - 2026-11-28: På spåret's films go by **Frågefilm 1** on the TV and in the admin, without a heading, and their questions by **Frågefilm 1 · Fråga 1** (D74). Tried on dev in the browser.
 - 2026-11-28: M5, the Julquiz look: a switch per quiz dresses the TV and the phones for Christmas, with a tree pattern, slowly twinkling lights, pine with snow and serif titles (D75). Checked with screenshots of the real components; not tried in a browser with data.
+- 2026-11-29: Dry run with the family. First fix from it: every screen counts down on the server's time, as the admin laptop's clock was half a minute fast (D76). Not tried in a browser with data.

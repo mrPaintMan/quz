@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Playback } from "@convex/games/playback";
 import { playbackPositionMs } from "@/domain/playback/playbackPositionMs";
+import { serverClockChanges, serverNow, subscribeToServerClock } from "@/features/shared/time/serverClock";
 
 // Keeps an audio or video element where the hosts' playback says. Browsers refuse to play sound
 // on a page nobody has clicked; then `blocked` is true, and calling `sync` from a click plays it.
@@ -16,6 +17,9 @@ export function usePlaybackSync<E extends HTMLMediaElement>(playback: Playback |
   // Every game update hands out a new but equal playback; only a real change may seek the clip.
   const key = JSON.stringify(playback);
   const current = useMemo(() => JSON.parse(key) as Playback | null, [key]);
+  // A clip caught up on the server's time is placed again once that time is known better, such as
+  // when a reloaded TV learns its clock is off (D76).
+  const clockChanges = useSyncExternalStore(subscribeToServerClock, serverClockChanges, () => 0);
 
   const sync = useCallback(() => {
     const element = ref.current;
@@ -26,7 +30,7 @@ export function usePlaybackSync<E extends HTMLMediaElement>(playback: Playback |
       pausedAtMs.current = current.positionMs;
       return;
     }
-    element.currentTime = (pausedAtMs.current ?? playbackPositionMs(current, Date.now())) / 1000;
+    element.currentTime = (pausedAtMs.current ?? playbackPositionMs(current, serverNow())) / 1000;
     element.play().then(
       () => {
         pausedAtMs.current = null;
@@ -37,7 +41,7 @@ export function usePlaybackSync<E extends HTMLMediaElement>(playback: Playback |
     );
   }, [current]);
 
-  useEffect(sync, [sync]);
+  useEffect(sync, [sync, clockChanges]);
   // A refusal no longer matters once the hosts have paused.
   return { ref, blocked: blocked && current?.kind === "playing", sync };
 }
