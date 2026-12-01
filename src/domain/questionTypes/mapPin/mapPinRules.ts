@@ -5,7 +5,6 @@ import { problemIf } from "@/domain/questionTypes/problemIf";
 import type { QuestionTypeRules } from "@/domain/questionTypes/questionTypeRules";
 import { findRankProblems } from "@/domain/questionTypes/rankScoring";
 import { defaultRankPoints } from "@/domain/scoring/pointsByCloseness";
-import { pointsByRankOf } from "./pointsByRankOf";
 
 type MapPinContent = ContentOf<"mapPin">;
 
@@ -33,10 +32,10 @@ export const mapPinRules: QuestionTypeRules<MapPinContent> = {
     pointsByRank: defaultRankPoints(),
     initialView: { center: SWEDEN, zoom: 4 },
   }),
-  maxPoints: (content) => highestPoints(pointsByRankOf(content)),
+  maxPoints: (content) => highestPoints(content.pointsByRank),
   findProblems: (content) => [
     ...problemIf(content.target === null || !isOnEarth(content.target), "Placera målet på kartan."),
-    ...findRankProblems(pointsByRankOf(content)),
+    ...findRankProblems(content.pointsByRank),
     ...problemIf(!isOnEarth(content.initialView.center), "Välj var kartan ska börja."),
     ...problemIf(!isValidZoom(content.initialView.zoom), `Välj en zoomnivå mellan ${MAP_ZOOM.min} och ${MAP_ZOOM.max}.`),
   ],

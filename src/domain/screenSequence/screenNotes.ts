@@ -1,7 +1,6 @@
 import type { Id } from "@convex/_generated/dataModel";
 import type { Screen } from "@convex/games/screen";
 import type { QuestionContent } from "@convex/questions/questionContent";
-import { pointsByRankOf } from "@/domain/questionTypes/mapPin/pointsByRankOf";
 import { describeNumberScoring } from "@/domain/questionTypes/number/describeNumberScoring";
 import { describeRankScoring } from "@/domain/questionTypes/rankScoring";
 
@@ -9,7 +8,7 @@ type NotedRound = { questions: { _id: Id<"questions">; hostNotes: string; conten
 
 function scoringOf(content: QuestionContent) {
   if (content.type === "number") return describeNumberScoring(content);
-  if (content.type === "mapPin") return describeRankScoring(pointsByRankOf(content));
+  if (content.type === "mapPin") return describeRankScoring(content.pointsByRank);
   return null;
 }
 

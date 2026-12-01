@@ -99,12 +99,4 @@ describe("MapPinEditor", () => {
     await userEvent.type(screen.getByLabelText("Plats 3: poäng"), "0");
     expect(onChange.mock.lastCall?.[0].pointsByRank).toEqual([3, 2, 10]);
   });
-
-  it("shows a question still scored by a radius with the 3, 2 and 1 it will get", async () => {
-    const onChange = vi.fn();
-    const { pointsByRank: _, ...radius } = { ...content, radiusMeters: 50_000, points: 1 };
-    render(<MapPinEditor content={radius} onChange={onChange} />);
-    await userEvent.click(screen.getByRole("button", { name: "Lägg till placering" }));
-    expect(onChange.mock.lastCall?.[0].pointsByRank).toEqual([3, 2, 1, null]);
-  });
 });
