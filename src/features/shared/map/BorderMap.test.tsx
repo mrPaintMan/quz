@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BorderMapOptions } from "./createBorderMap";
 import { BorderMap } from "./BorderMap";
 
-const controller = { setView: vi.fn(), setRadius: vi.fn(), setMarkers: vi.fn(), setCircleAt: vi.fn(), destroy: vi.fn() };
+const controller = { setView: vi.fn(), setMarkers: vi.fn(), destroy: vi.fn() };
 const createBorderMap = vi.fn<(...args: [unknown, HTMLElement, unknown, BorderMapOptions]) => typeof controller>(() => controller);
 
 vi.mock("leaflet", () => ({ default: { leaflet: true } }));
@@ -16,14 +16,14 @@ vi.mock("@/features/shared/map/createBorderMap", () => ({
 const view = { center: { lat: 59.33, lng: 18.07 }, zoom: 5 };
 
 function renderMap(onViewChange = vi.fn()) {
-  const result = render(<BorderMap label="Karta" view={view} radiusMeters={50_000} onViewChange={onViewChange} />);
+  const result = render(<BorderMap label="Karta" view={view} onViewChange={onViewChange} />);
   return { ...result, onViewChange };
 }
 
 describe("BorderMap", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("creates the Leaflet map with the view and radius once the borders have loaded", async () => {
+  it("creates the Leaflet map with the view once the borders have loaded", async () => {
     renderMap();
     await waitFor(() => expect(createBorderMap).toHaveBeenCalled());
     const [leaflet, element, shapes, options] = createBorderMap.mock.calls[0];
@@ -31,7 +31,7 @@ describe("BorderMap", () => {
     expect(element).toBe(screen.getByTestId("border-map"));
     expect(loadBorderShapes).toHaveBeenCalledWith("50m");
     expect(shapes).toEqual({ detail: "50m", shapes: "shapes" });
-    expect(options).toMatchObject({ view, radiusMeters: 50_000 });
+    expect(options).toMatchObject({ view });
     await options.loadShapes("10m");
     expect(loadBorderShapes).toHaveBeenLastCalledWith("10m");
     expect(screen.getByRole("group", { name: "Karta" })).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe("BorderMap", () => {
     loadBorderShapes.mockReturnValueOnce(new Promise((resolve) => (finish = () => resolve("shapes"))));
     const { rerender, onViewChange } = renderMap();
     const pasted = { center: { lat: 67.85, lng: 20.23 }, zoom: 9 };
-    rerender(<BorderMap label="Karta" view={pasted} radiusMeters={50_000} onViewChange={onViewChange} />);
+    rerender(<BorderMap label="Karta" view={pasted} onViewChange={onViewChange} />);
     finish();
     await waitFor(() => expect(createBorderMap).toHaveBeenCalled());
     expect(createBorderMap.mock.calls[0][3]).toMatchObject({ view: pasted });
@@ -52,18 +52,17 @@ describe("BorderMap", () => {
     const { rerender } = renderMap();
     await waitFor(() => expect(createBorderMap).toHaveBeenCalled());
     const latest = vi.fn();
-    rerender(<BorderMap label="Karta" view={view} radiusMeters={50_000} onViewChange={latest} />);
+    rerender(<BorderMap label="Karta" view={view} onViewChange={latest} />);
     createBorderMap.mock.calls[0][3].onUserMove(view);
     expect(latest).toHaveBeenCalledWith(view);
   });
 
-  it("moves the map and redraws the radius when the props change", async () => {
+  it("moves the map when the view changes", async () => {
     const { rerender, onViewChange } = renderMap();
     await waitFor(() => expect(createBorderMap).toHaveBeenCalled());
     const next = { center: { lat: 67.85, lng: 20.23 }, zoom: 6 };
-    rerender(<BorderMap label="Karta" view={next} radiusMeters={80_000} onViewChange={onViewChange} />);
+    rerender(<BorderMap label="Karta" view={next} onViewChange={onViewChange} />);
     expect(controller.setView).toHaveBeenLastCalledWith(next);
-    expect(controller.setRadius).toHaveBeenLastCalledWith(80_000);
   });
 
   it("says so when the borders can't be loaded", async () => {
@@ -87,21 +86,25 @@ describe("BorderMap", () => {
     expect(createBorderMap).not.toHaveBeenCalled();
   });
 
-  it("passes pins and a fixed circle to the map, and can leave out the middle pin", async () => {
+  it("passes pins to the map, and can leave out the middle pin", async () => {
     const markers = [{ at: { lat: 59, lng: 18 }, colour: "#f00", kind: "pin" as const }];
     const { container } = render(
-      <BorderMap label="Svar" view={view} onViewChange={vi.fn()} radiusMeters={1000} circleAt={{ lat: 59, lng: 18 }} markers={markers} centerPin={false} fitToMarkers />,
+      <BorderMap label="Svar" view={view} onViewChange={vi.fn()} markers={markers} centerPin={false} fitToMarkers />,
     );
     await waitFor(() => expect(createBorderMap).toHaveBeenCalled());
-    expect(createBorderMap.mock.calls[0][3]).toMatchObject({ markers, circleAt: { lat: 59, lng: 18 }, fitToMarkers: true });
+    expect(createBorderMap.mock.calls[0][3]).toMatchObject({ markers, fitToMarkers: true });
     expect(container.querySelector("svg")).toBeNull();
   });
 
-  it("moves the circle when its place changes", async () => {
-    const { rerender } = render(<BorderMap label="Svar" view={view} onViewChange={vi.fn()} radiusMeters={1000} circleAt={{ lat: 59, lng: 18 }} centerPin={false} />);
+  it("redraws the pins when they change, not when only a new array of the same pins comes", async () => {
+    const pin = (lat: number) => [{ at: { lat, lng: 18 }, colour: "#f00", kind: "pin" as const }];
+    const { rerender } = render(<BorderMap label="Svar" view={view} onViewChange={vi.fn()} markers={pin(59)} centerPin={false} />);
     await waitFor(() => expect(createBorderMap).toHaveBeenCalled());
-    rerender(<BorderMap label="Svar" view={view} onViewChange={vi.fn()} radiusMeters={1000} circleAt={{ lat: 60, lng: 15 }} centerPin={false} />);
-    expect(controller.setCircleAt).toHaveBeenLastCalledWith({ lat: 60, lng: 15 });
+    controller.setMarkers.mockClear();
+    rerender(<BorderMap label="Svar" view={view} onViewChange={vi.fn()} markers={pin(59)} centerPin={false} />);
+    expect(controller.setMarkers).not.toHaveBeenCalled();
+    rerender(<BorderMap label="Svar" view={view} onViewChange={vi.fn()} markers={pin(60)} centerPin={false} />);
+    expect(controller.setMarkers).toHaveBeenLastCalledWith(pin(60));
   });
 });
 

@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import type { Coordinates } from "@convex/questions/types/mapPin/mapPinContent";
+import { pointsByRankOf } from "@/domain/questionTypes/mapPin/pointsByRankOf";
 import { NumberField } from "@/features/host/authoring/questionEditors/fields/NumberField";
+import { RankPointsField } from "@/features/host/authoring/questionEditors/fields/RankPointsField";
 import type { QuestionEditorProps } from "@/features/host/authoring/questionEditors/QuestionEditorProps";
 import { BorderMap } from "@/features/shared/map/BorderMap";
 import { isSameView } from "@/features/shared/map/isSameView";
-
-const METERS_PER_KM = 1000;
 
 type TypedCoordinates = { lat: number | null; lng: number | null };
 
@@ -15,6 +15,7 @@ const toTarget = ({ lat, lng }: TypedCoordinates): Coordinates | null =>
   lat === null || lng === null ? null : { lat, lng };
 
 // The hosts set the answer the way the deltagarna give theirs: by moving the map under a fixed pin.
+// The closest pins score, place by place, as Gissa siffran's Närmast vinner (D85).
 export function MapPinEditor({ content, onChange }: QuestionEditorProps<"mapPin">) {
   // How far the hosts zoom while placing the answer isn't part of the question, so it isn't saved.
   const [answerZoom, setAnswerZoom] = useState(content.initialView.zoom);
@@ -26,20 +27,17 @@ export function MapPinEditor({ content, onChange }: QuestionEditorProps<"mapPin"
     onChange({ ...content, target: toTarget(next) });
   };
   const answerView = { center: content.target ?? content.initialView.center, zoom: answerZoom };
-  const radiusKm = content.radiusMeters === null ? null : content.radiusMeters / METERS_PER_KM;
 
   return (
     <div className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-sm font-medium">Rätt svar</legend>
         <p className="text-sm text-muted-foreground">
-          Dra kartan så att nålen pekar på rätt plats. Den gula cirkeln visar hur nära deltagarna måste komma för att
-          få poäng. Kartan har inga ortnamn, så klistra gärna in latitud och longitud från till exempel Google Maps.
+          Dra kartan så att nålen pekar på rätt plats. Kartan har inga ortnamn, så klistra gärna in latitud och longitud från till exempel Google Maps.
         </p>
         <BorderMap
           label="Karta för rätt svar"
           view={answerView}
-          radiusMeters={content.target ? content.radiusMeters : null}
           onViewChange={(view) => {
             setAnswerZoom(view.zoom);
             // Zooming alone keeps the pin where it was, so it neither moves nor places the answer.
@@ -50,15 +48,12 @@ export function MapPinEditor({ content, onChange }: QuestionEditorProps<"mapPin"
         <div className="flex flex-wrap gap-3">
           <NumberField label="Latitud" value={shownTarget.lat} onChange={(lat) => typeTarget({ ...shownTarget, lat })} className="w-40" />
           <NumberField label="Longitud" value={shownTarget.lng} onChange={(lng) => typeTarget({ ...shownTarget, lng })} className="w-40" />
-          <NumberField
-            label="Radie (km)"
-            value={radiusKm}
-            onChange={(km) => onChange({ ...content, radiusMeters: km === null ? null : km * METERS_PER_KM })}
-            className="w-32"
-          />
         </div>
       </fieldset>
-      <NumberField label="Poäng inom radien" value={content.points} onChange={(points) => onChange({ ...content, points })} className="max-w-48" />
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Närmast vinner</legend>
+        <RankPointsField pointsByRank={pointsByRankOf(content)} onChange={(pointsByRank) => onChange({ ...content, pointsByRank })} />
+      </fieldset>
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-sm font-medium">Där kartan börjar på mobilen</legend>
         <p className="text-sm text-muted-foreground">

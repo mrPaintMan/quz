@@ -54,6 +54,7 @@ import type * as media_mutations from "../media/mutations.js";
 import type * as media_queries from "../media/queries.js";
 import type * as questions_acceptedItem from "../questions/acceptedItem.js";
 import type * as questions_insertQuestion from "../questions/insertQuestion.js";
+import type * as questions_migrateMapPinScoring from "../questions/migrateMapPinScoring.js";
 import type * as questions_mutations from "../questions/mutations.js";
 import type * as questions_numberOrNull from "../questions/numberOrNull.js";
 import type * as questions_questionContent from "../questions/questionContent.js";
@@ -160,6 +161,7 @@ declare const fullApi: ApiFromModules<{
   "media/queries": typeof media_queries;
   "questions/acceptedItem": typeof questions_acceptedItem;
   "questions/insertQuestion": typeof questions_insertQuestion;
+  "questions/migrateMapPinScoring": typeof questions_migrateMapPinScoring;
   "questions/mutations": typeof questions_mutations;
   "questions/numberOrNull": typeof questions_numberOrNull;
   "questions/questionContent": typeof questions_questionContent;

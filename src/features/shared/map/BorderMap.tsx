@@ -6,21 +6,18 @@ import { CenterPin } from "@/features/shared/map/CenterPin";
 import { createBorderMap, type BorderMapController, type MapMarker } from "@/features/shared/map/createBorderMap";
 import { borderDetailForZoom } from "@/features/shared/map/borderDetailForZoom";
 import { loadBorderShapes } from "@/features/shared/map/loadBorderShapes";
-import type { Coordinates, MapView } from "@convex/questions/types/mapPin/mapPinContent";
+import type { MapView } from "@convex/questions/types/mapPin/mapPinContent";
 
 type BorderMapProps = {
   label: string;
   view: MapView;
   // Called when the user moves the map; the pin in the middle points at view.center.
   onViewChange: (view: MapView) => void;
-  // Draws a circle of this radius around the pin, or around circleAt when given.
-  radiusMeters?: number | null;
-  circleAt?: Coordinates | null;
   // Pins at their own places, such as the teams' answers (D60).
   markers?: MapMarker[];
   // The fixed pin in the middle, for aiming; left out on a map that only shows pins.
   centerPin?: boolean;
-  // Zooms to show every marker and the circle instead of the view (D60).
+  // Zooms to show every marker instead of the view (D60).
   fitToMarkers?: boolean;
   className?: string;
 };
@@ -31,8 +28,6 @@ export function BorderMap({
   label,
   view,
   onViewChange,
-  radiusMeters = null,
-  circleAt = null,
   markers = [],
   centerPin = true,
   fitToMarkers = false,
@@ -41,9 +36,9 @@ export function BorderMap({
   const elementRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<BorderMapController | null>(null);
   const [failed, setFailed] = useState(false);
-  const latest = useRef({ view, radiusMeters, circleAt, markers, fitToMarkers, onViewChange });
+  const latest = useRef({ view, markers, fitToMarkers, onViewChange });
   useEffect(() => {
-    latest.current = { view, radiusMeters, circleAt, markers, fitToMarkers, onViewChange };
+    latest.current = { view, markers, fitToMarkers, onViewChange };
   });
 
   useEffect(() => {
@@ -53,11 +48,9 @@ export function BorderMap({
     Promise.all([import("leaflet"), loadBorderShapes(detail)]).then(([leaflet, shapes]) => {
       if (cancelled || !elementRef.current) return;
       // The view may have changed while loading; the map swaps borders if the zoom now needs others.
-      const { view: startView, radiusMeters: startRadius, circleAt: startCircleAt, markers: startMarkers, fitToMarkers: fits } = latest.current;
+      const { view: startView, markers: startMarkers, fitToMarkers: fits } = latest.current;
       controllerRef.current = createBorderMap(leaflet.default ?? leaflet, elementRef.current, { detail, shapes }, {
         view: startView,
-        radiusMeters: startRadius,
-        circleAt: startCircleAt,
         markers: startMarkers,
         fitToMarkers: fits,
         onUserMove: (next) => latest.current.onViewChange(next),
@@ -77,14 +70,6 @@ export function BorderMap({
   useEffect(() => {
     controllerRef.current?.setView({ center: { lat, lng }, zoom: view.zoom });
   }, [lat, lng, view.zoom]);
-  useEffect(() => {
-    controllerRef.current?.setRadius(radiusMeters);
-  }, [radiusMeters]);
-  const circleLat = circleAt?.lat;
-  const circleLng = circleAt?.lng;
-  useEffect(() => {
-    controllerRef.current?.setCircleAt(circleLat === undefined || circleLng === undefined ? null : { lat: circleLat, lng: circleLng });
-  }, [circleLat, circleLng]);
   // Markers come as new arrays on every render; their contents decide when to redraw them.
   const markersKey = JSON.stringify(markers);
   useEffect(() => {

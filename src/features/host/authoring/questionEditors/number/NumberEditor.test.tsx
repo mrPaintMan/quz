@@ -43,14 +43,10 @@ describe("NumberEditor", () => {
     expect(onChange.mock.lastCall?.[0].scoring.tiers).toEqual([]);
   });
 
-  it("edits, adds and removes placings", async () => {
+  it("edits the points per place, keeping the mode", async () => {
     const onChange = vi.fn();
     render(<NumberEditor content={closest} onChange={onChange} />);
     await userEvent.type(screen.getByLabelText("Plats 2: poäng"), "0");
-    expect(onChange.mock.lastCall?.[0].scoring.pointsByRank).toEqual([3, 20]);
-    await userEvent.click(screen.getByRole("button", { name: "Lägg till placering" }));
-    expect(onChange.mock.lastCall?.[0].scoring.pointsByRank).toHaveLength(3);
-    await userEvent.click(screen.getByRole("button", { name: "Ta bort plats 1" }));
-    expect(onChange.mock.lastCall?.[0].scoring.pointsByRank).toEqual([2]);
+    expect(onChange.mock.lastCall?.[0].scoring).toEqual({ mode: "closest", pointsByRank: [3, 20] });
   });
 });

@@ -1,6 +1,7 @@
 import type { AnswerOf } from "@convex/answers/answerContent";
 import type { ContentOf } from "@convex/questions/questionContent";
 import type { AnsweringRules } from "@/domain/answering/answeringRules";
+import { pointsByCloseness } from "@/domain/scoring/pointsByCloseness";
 import { formatNumber } from "@/domain/text/formatNumber";
 
 type NumberContent = ContentOf<"number">;
@@ -24,17 +25,6 @@ function gradeByTiers(content: NumberContent, tiers: Extract<NumberContent["scor
   return Math.max(0, ...reached.map((tier) => tier.points ?? 0));
 }
 
-// Places by closeness, shared by equally close guesses like the leaderboard (1, 1, 3), each place
-// scoring its points; a guess past the last place scoring scores nothing.
-function gradeByCloseness(content: NumberContent, pointsByRank: (number | null)[], answers: NumberAnswer[]) {
-  const distances = answers.map((answer) => distanceOf(content, answer));
-  return distances.map((distance) => {
-    if (distance === null) return 0;
-    const closer = distances.filter((other) => other !== null && other < distance - toleranceFor(content)).length;
-    return pointsByRank[closer] ?? 0;
-  });
-}
-
 export const numberAnswering: AnsweringRules<"number", NumberShown, NumberRevealed> = {
   // The teams type their guess; there is nothing to show but the question.
   show: () => ({ type: "number" }),
@@ -45,7 +35,7 @@ export const numberAnswering: AnsweringRules<"number", NumberShown, NumberReveal
   // The guess beside the right number, right when it scored at all (D58).
   outcomes: (content, answers) => {
     const { scoring } = content;
-    const points = scoring.mode === "closest" ? gradeByCloseness(content, scoring.pointsByRank, answers) : answers.map((answer) => gradeByTiers(content, scoring.tiers, answer));
+    const points = scoring.mode === "closest" ? pointsByCloseness(answers.map((answer) => distanceOf(content, answer)), scoring.pointsByRank, toleranceFor(content)) : answers.map((answer) => gradeByTiers(content, scoring.tiers, answer));
     const correct = content.answer === null ? "" : formatNumber(content.answer);
     return answers.map(({ value }, index) => ({
       points: points[index],

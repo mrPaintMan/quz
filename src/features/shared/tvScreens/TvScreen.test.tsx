@@ -76,7 +76,7 @@ describe("TvScreen", () => {
   it("leaves the picture off the answer screen, for the answer's room (D78)", () => {
     renderView(answer, { media: image });
     expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
-    const revealed = { type: "mapPin" as const, initialView: { center: { lat: 62, lng: 15 }, zoom: 4 }, target: null, radiusMeters: null, pins: [] };
+    const revealed = { type: "mapPin" as const, initialView: { center: { lat: 62, lng: 15 }, zoom: 4 }, target: null, pins: [] };
     renderView({ ...answer, revealed } as ScreenView, { media: image });
     expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
   });

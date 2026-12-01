@@ -3,11 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { removeAt } from "@/domain/ordering/removeAt";
 import { replaceAt } from "@/domain/ordering/replaceAt";
+import { defaultRankPoints } from "@/domain/scoring/pointsByCloseness";
 import { NumberField } from "@/features/host/authoring/questionEditors/fields/NumberField";
+import { RankPointsField } from "@/features/host/authoring/questionEditors/fields/RankPointsField";
 import { RemoveRowButton } from "@/features/host/authoring/shared/RemoveRowButton";
 import type { QuestionEditorProps } from "@/features/host/authoring/questionEditors/QuestionEditorProps";
-
-const DEFAULT_RANK_POINTS = [3, 2, 1];
 
 export function NumberEditor({ content, onChange }: QuestionEditorProps<"number">) {
   const { scoring } = content;
@@ -31,7 +31,7 @@ export function NumberEditor({ content, onChange }: QuestionEditorProps<"number"
         <Button
           variant={scoring.mode === "closest" ? "default" : "outline"}
           aria-pressed={scoring.mode === "closest"}
-          onClick={() => onChange({ ...content, scoring: { mode: "closest", pointsByRank: DEFAULT_RANK_POINTS } })}
+          onClick={() => onChange({ ...content, scoring: { mode: "closest", pointsByRank: defaultRankPoints() } })}
         >
           Närmast vinner
         </Button>
@@ -70,30 +70,7 @@ export function NumberEditor({ content, onChange }: QuestionEditorProps<"number"
       )}
 
       {scoring.mode === "closest" && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">Poäng delas ut till de som kom närmast.</p>
-          {scoring.pointsByRank.map((points, index) => (
-            <div key={index} className="flex items-end gap-3">
-              <NumberField
-                label={`Plats ${index + 1}: poäng`}
-                value={points}
-                onChange={(value) => onChange({ ...content, scoring: { ...scoring, pointsByRank: replaceAt(scoring.pointsByRank, index, value) } })}
-                className="w-40"
-              />
-              <RemoveRowButton
-                name={`plats ${index + 1}`}
-                onRemove={() => onChange({ ...content, scoring: { ...scoring, pointsByRank: removeAt(scoring.pointsByRank, index) } })}
-              />
-            </div>
-          ))}
-          <Button
-            variant="outline"
-            className="self-start"
-            onClick={() => onChange({ ...content, scoring: { ...scoring, pointsByRank: [...scoring.pointsByRank, null] } })}
-          >
-            Lägg till placering
-          </Button>
-        </div>
+        <RankPointsField pointsByRank={scoring.pointsByRank} onChange={(pointsByRank) => onChange({ ...content, scoring: { ...scoring, pointsByRank } })} />
       )}
     </div>
   );

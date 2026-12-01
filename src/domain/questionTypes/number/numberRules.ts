@@ -1,9 +1,9 @@
 import type { ContentOf } from "@convex/questions/questionContent";
-import { isPositive } from "@/domain/questionTypes/isPositive";
 import { problemIf } from "@/domain/questionTypes/problemIf";
 import { problemIfNotPositive } from "@/domain/questionTypes/problemIfNotPositive";
 import type { Problem, QuestionTypeRules } from "@/domain/questionTypes/questionTypeRules";
 import { highestPoints } from "@/domain/questionTypes/highestPoints";
+import { findRankProblems } from "@/domain/questionTypes/rankScoring";
 
 type NumberContent = ContentOf<"number">;
 type Scoring = NumberContent["scoring"];
@@ -35,23 +35,6 @@ function findTierProblems(tiers: Tier[]): Problem[] {
     ...problemIf(
       !areTiersConsistent(tiers),
       "Poängnivåerna krockar: en större marginal ska ge färre poäng, och två nivåer kan inte ha samma marginal.",
-    ),
-  ];
-}
-
-function findRankProblems(pointsByRank: (number | null)[]): Problem[] {
-  return [
-    ...problemIf(pointsByRank.length === 0, "Ange poäng för minst en placering."),
-    ...problemIf(
-      !pointsByRank.every(isPositive),
-      "Poängen för varje placering måste vara större än 0.",
-    ),
-    ...problemIf(
-      pointsByRank.some((points, index) => {
-        const previous = pointsByRank[index - 1] ?? null;
-        return points !== null && previous !== null && points > previous;
-      }),
-      "En lägre placering kan inte ge fler poäng än den före.",
     ),
   ];
 }

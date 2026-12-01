@@ -18,8 +18,7 @@ const oneOfEachType: QuestionContent[] = [
   {
     type: "mapPin",
     target: { lat: 67.85, lng: 20.23 },
-    radiusMeters: 50000,
-    points: 3,
+    pointsByRank: [3, 2, 1],
     initialView: { center: { lat: 62, lng: 15 }, zoom: 4 },
   },
   { type: "paSparet", acceptedAnswers: ["Kiruna"], fuzzy: true, clues: ["Gruva", "Ishotell", "Norrsken", "Malmbanan", "Kyrka"] },

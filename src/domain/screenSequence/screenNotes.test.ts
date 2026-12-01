@@ -10,6 +10,7 @@ const rounds = [
     questions: [
       question("q1", { type: "activity", maxPoints: 5 }, "  Säg att alla ska upp och dansa.  "),
       question("q2", { type: "number", answer: 9, scoring: { mode: "tiers", tiers: [{ within: 0, points: 3 }] } }, ""),
+      question("q3", { type: "mapPin", target: null, pointsByRank: [3, 1], initialView: { center: { lat: 62, lng: 15 }, zoom: 4 } }, ""),
     ],
   },
 ];
@@ -25,6 +26,13 @@ describe("screenNotes", () => {
     expect(screenNotes({ kind: "question", questionId: id("q2") }, rounds)?.scoring).toEqual({
       kind: "Poängnivåer",
       rules: ["Exakt rätt: 3 p", "Bästa nivån räknas."],
+    });
+  });
+
+  it("explains how a Kartnål question scores, as Närmast vinner (D85)", () => {
+    expect(screenNotes({ kind: "answer", questionId: id("q3") }, rounds)?.scoring).toEqual({
+      kind: "Närmast vinner",
+      rules: ["Plats 1: 3 p", "Plats 2: 1 p", "Lika nära delar plats."],
     });
   });
 
