@@ -5,7 +5,6 @@ import type { AnsweringRules } from "@/domain/answering/answeringRules";
 import { pointsByCloseness } from "@/domain/scoring/pointsByCloseness";
 import type { TeamColour } from "@/domain/teams/teamColours";
 import { distanceMeters, formatDistance } from "./distanceMeters";
-import { pointsByRankOf } from "./pointsByRankOf";
 
 // While asked, where the map starts; on the answer screen the target and every team's pin with
 // what it scored and how far off it was (D60).
@@ -20,7 +19,7 @@ const distanceOf = (target: Coordinates | null, { pin }: AnswerOf<"mapPin">) => 
 
 // Närmast vinner, as Gissa siffran's: the closest pins score their place's points (D85).
 const pointsOf = (content: ContentOf<"mapPin">, answers: AnswerOf<"mapPin">[]) =>
-  pointsByCloseness(answers.map((answer) => distanceOf(content.target, answer)), pointsByRankOf(content), SAME_DISTANCE_METERS);
+  pointsByCloseness(answers.map((answer) => distanceOf(content.target, answer)), content.pointsByRank, SAME_DISTANCE_METERS);
 
 export const mapPinAnswering: AnsweringRules<"mapPin", MapPinShown, MapPinRevealed> = {
   show: ({ initialView }) => ({ type: "mapPin", initialView }),

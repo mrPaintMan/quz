@@ -38,12 +38,6 @@ describe("mapPinRules", () => {
     expect(messagesFor({ ...validContent, pointsByRank: [1, 2] })).toEqual(["En lägre placering kan inte ge fler poäng än den före."]);
   });
 
-  it("reads a question still scored by a radius as 3, 2 and 1 points, as the migration will make it", () => {
-    const { pointsByRank: _, ...radius } = { ...validContent, radiusMeters: 50_000, points: 1 };
-    expect(messagesFor(radius)).toEqual([]);
-    expect(mapPinRules.maxPoints(radius)).toBe(3);
-  });
-
   it("gives each new question its own points per place", () => {
     expect(mapPinRules.createEmptyContent().pointsByRank).not.toBe(mapPinRules.createEmptyContent().pointsByRank);
   });

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { Coordinates } from "@convex/questions/types/mapPin/mapPinContent";
-import { pointsByRankOf } from "@/domain/questionTypes/mapPin/pointsByRankOf";
 import { NumberField } from "@/features/host/authoring/questionEditors/fields/NumberField";
 import { RankPointsField } from "@/features/host/authoring/questionEditors/fields/RankPointsField";
 import type { QuestionEditorProps } from "@/features/host/authoring/questionEditors/QuestionEditorProps";
@@ -52,7 +51,7 @@ export function MapPinEditor({ content, onChange }: QuestionEditorProps<"mapPin"
       </fieldset>
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Närmast vinner</legend>
-        <RankPointsField pointsByRank={pointsByRankOf(content)} onChange={(pointsByRank) => onChange({ ...content, pointsByRank })} />
+        <RankPointsField pointsByRank={content.pointsByRank} onChange={(pointsByRank) => onChange({ ...content, pointsByRank })} />
       </fieldset>
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-sm font-medium">Där kartan börjar på mobilen</legend>
