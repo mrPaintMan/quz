@@ -71,11 +71,20 @@ function removeBorderLayers({ land, regions, lakes, borders }: BorderLayers) {
   [land, regions, lakes, borders].forEach((layer) => layer.remove());
 }
 
+// The right place's gold dot, wider than a pin so it still shows when pins land on it, now that no
+// circle marks the place (D85).
+const TARGET_SIZE = 30;
+
 // A marker's look: a pin with its tip on the place, or a gold dot for the target. Markers are HTML
 // over the canvas, so they can use the theme's colours and a glow.
 function markerIcon(L: LeafletModule, { colour, kind }: MapMarker): Leaflet.DivIcon {
   if (kind === "target") {
-    return L.divIcon({ className: "", iconSize: [16, 16], iconAnchor: [8, 8], html: `<span style="display:block;width:16px;height:16px;border-radius:50%;background:var(--primary);border:3px solid var(--background)"></span>` });
+    return L.divIcon({
+      className: "",
+      iconSize: [TARGET_SIZE, TARGET_SIZE],
+      iconAnchor: [TARGET_SIZE / 2, TARGET_SIZE / 2],
+      html: `<span style="display:block;width:${TARGET_SIZE}px;height:${TARGET_SIZE}px;border-radius:50%;background:var(--primary);border:4px solid var(--background);box-shadow:0 0 12px var(--primary)"></span>`,
+    });
   }
   const [width, height] = kind === "pin" ? [24, 31] : [34, 44];
   const glow = "filter:drop-shadow(0 1px 1px rgb(0 0 0 / 0.5))";

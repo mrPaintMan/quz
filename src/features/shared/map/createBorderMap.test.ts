@@ -241,6 +241,8 @@ describe("createBorderMap", () => {
     const icons = leaflet.fake.divIcon.mock.calls.map(([icon]) => icon as { html: string; iconSize: number[] });
     expect(icons[0].html).toContain('fill="#f00"');
     expect(icons[1].iconSize).toEqual([34, 44]);
+    // The right place is a gold dot wider than a pin, so pins on it don't hide it (D85).
+    expect(icons[2]).toMatchObject({ iconSize: [30, 30], iconAnchor: [15, 15] });
     expect(icons[2].html).toContain("border-radius:50%");
     controller.setMarkers([]);
     expect(leaflet.markers.every((marker) => marker.remove.mock.calls.length === 1)).toBe(true);
