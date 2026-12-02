@@ -63,7 +63,7 @@ export function MatchInput({ shown, answer, disabled, onChange }: AnswerInputPro
       <p className="text-sm text-muted-foreground">
         {disabled ? `${pairCount} av ${shown.left.length} par` : `Tryck på ett alternativ och sedan på dess par · ${pairCount} av ${shown.left.length} par`}
       </p>
-      <div className="grid items-start" style={{ gridTemplateColumns: `1fr ${LINES_WIDTH}px 1fr` }}>
+      <div className="grid items-start" style={{ gridTemplateColumns: `minmax(0, 1fr) ${LINES_WIDTH}px minmax(0, 1fr)` }}>
         <div className="flex flex-col" style={{ gap: ROW_GAP }}>
           {shown.left.map((text, index) => (
             <Row

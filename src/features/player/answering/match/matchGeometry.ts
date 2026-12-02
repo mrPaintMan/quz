@@ -1,5 +1,5 @@
 // Every row is this tall with this gap, so the lines between the lists follow from the row numbers
-// alone, with nothing to measure; shared by the input and the team's result (D59).
+// alone, with nothing to measure (D47).
 export const ROW_HEIGHT = 64;
 export const ROW_GAP = 12;
 export const LINES_WIDTH = 40;
