@@ -3,23 +3,29 @@ import { describe, expect, it } from "vitest";
 import { outcomeOf, part } from "@/features/player/results/resultTestParts.setup";
 import { MatchResult } from "./MatchResult";
 
-const shown = { type: "match" as const, left: ["Dancing Queen", "The Look", "Waterloo"], right: ["Roxette", "ABBA", "Kent"] };
-
 describe("MatchResult", () => {
-  it("lists each left item with the partner the team gave it, lighting the pairs that scored", () => {
-    const answer = { type: "match" as const, rightByLeft: ["ABBA", "Kent", null] };
-    render(<MatchResult shown={shown} answer={answer} outcome={outcomeOf(part("right"), part("wrong"), part("wrong"))} imageUrls={{}} revealed={null} teamId="t1" />);
-    expect(screen.getByText("2 av 3 par")).toBeInTheDocument();
-    const rows = screen.getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual(["Dancing Queen→ ABBA+1 p", "The Look→ Kent✕", "WaterlooInget par✕"]);
-    expect(rows[0]).toHaveClass("result-lit");
-    expect(rows[1]).not.toHaveClass("result-lit");
+  it("draws the team's pairs, lighting the items and line of each pair that scored", () => {
+    const shown = { type: "match" as const, left: ["Dancing Queen", "The Look"], right: ["Roxette", "ABBA"] };
+    const answer = { type: "match" as const, rightByLeft: ["ABBA", null] };
+    const { container } = render(<MatchResult shown={shown} answer={answer} outcome={outcomeOf(part("right"), part("wrong"))} imageUrls={{}} revealed={null} teamId="t1" />);
+    expect(screen.getByText("1 av 2 par")).toBeInTheDocument();
+    expect(screen.getByText("Dancing Queen").closest(".result-lit")).not.toBeNull();
+    expect(screen.getByText("ABBA").parentElement).toHaveClass("result-lit");
+    expect(screen.getByText("Roxette").parentElement).not.toHaveClass("result-lit");
+    expect(screen.queryByText("+1 p")).not.toBeInTheDocument();
+    const lines = container.querySelectorAll("path");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveAttribute("stroke", "var(--primary)");
   });
 
-  it("gives a wrong pair a ✕ and its right partner", () => {
-    const wrong = { ...part("wrong"), correct: "Roxette" };
-    render(<MatchResult shown={shown} answer={{ type: "match", rightByLeft: [null, "Kent", null] }} outcome={outcomeOf(part("wrong"), wrong, part("wrong"))} imageUrls={{}} revealed={null} teamId="t1" />);
-    expect(screen.getAllByRole("img", { name: "Fel" })).toHaveLength(3);
-    expect(screen.getByText("rätt: Roxette")).toBeInTheDocument();
+  it("leaves a wrong pair as sent, its line grey, with no ✕ or right partner", () => {
+    const shown = { type: "match" as const, left: ["Waterloo"], right: ["Kent"] };
+    const wrong = { ...part("wrong"), correct: "ABBA" };
+    const { container } = render(
+      <MatchResult shown={shown} answer={{ type: "match", rightByLeft: ["Kent"] }} outcome={outcomeOf(wrong)} imageUrls={{}} revealed={null} teamId="t1" />,
+    );
+    expect(container.querySelector("path")).toHaveAttribute("stroke", "var(--muted-foreground)");
+    expect(screen.queryByRole("img", { name: "Fel" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/rätt/)).not.toBeInTheDocument();
   });
 });
