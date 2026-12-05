@@ -12,20 +12,20 @@ describe("MatchResult", () => {
     expect(screen.getByText("Dancing Queen").closest(".result-lit")).not.toBeNull();
     expect(screen.getByText("ABBA").parentElement).toHaveClass("result-lit");
     expect(screen.getByText("Roxette").parentElement).not.toHaveClass("result-lit");
-    expect(screen.getByText("+1 p")).toBeInTheDocument();
+    expect(screen.queryByText("+1 p")).not.toBeInTheDocument();
     const lines = container.querySelectorAll("path");
     expect(lines).toHaveLength(1);
     expect(lines[0]).toHaveAttribute("stroke", "var(--primary)");
   });
 
-  it("marks a wrong pair's left item with ✕ and the right partner under it, its line grey", () => {
+  it("leaves a wrong pair as sent, its line grey, with no ✕ or right partner", () => {
     const shown = { type: "match" as const, left: ["Waterloo"], right: ["Kent"] };
     const wrong = { ...part("wrong"), correct: "ABBA" };
     const { container } = render(
       <MatchResult shown={shown} answer={{ type: "match", rightByLeft: ["Kent"] }} outcome={outcomeOf(wrong)} imageUrls={{}} revealed={null} teamId="t1" />,
     );
     expect(container.querySelector("path")).toHaveAttribute("stroke", "var(--muted-foreground)");
-    expect(screen.getByRole("img", { name: "Fel" })).toBeInTheDocument();
-    expect(screen.getByText("rätt: ABBA")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Fel" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/rätt/)).not.toBeInTheDocument();
   });
 });
