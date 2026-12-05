@@ -7,7 +7,7 @@
 //   Douglas–Peucker keeps islands down to a few km², where the default method dropped a third
 //   of them.
 // - regions.json: only the lines between Sweden's landskap and between the US states, drawn
-//   thinner from zoom 4, and Vänern and Vättern as water (D71). Landskap:
+//   thinner from zoom 4, and Vänern, Vättern (D71) and the five Great Lakes (D87) as water. Landskap:
 //   perliedman/svenska-landskap, from Lantmäteriet's Distriktskarta (CC0). States: us-atlas, from
 //   the US Census Bureau (public domain). Lakes: Natural Earth's 1:10m lakes (public domain).
 import { execFileSync } from "node:child_process";
@@ -22,6 +22,9 @@ const landskapUrl =
   "https://raw.githubusercontent.com/perliedman/svenska-landskap/64f033ea4cab359d6810e27b221ca6b7f10ce649/svenska-landskap.geo.json";
 const lakesUrl =
   "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_lakes.geojson";
+
+// Drawn as water (D71, D87).
+const lakeNames = ["Vänern", "Vättern", "Lake Superior", "Lake Michigan", "Lake Huron", "Lake Erie", "Lake Ontario"];
 
 // Fetched by npx when run, so the app's installs don't carry it.
 const mapshaper = (...args) => execFileSync("npx", ["--yes", "mapshaper@0.8.6", ...args], { stdio: "inherit", shell: process.platform === "win32" });
@@ -52,7 +55,7 @@ try {
     "-o", join(work, "landskap.json"), "format=geojson",
   );
   mapshaper(
-    "-i", lakes, "-filter", "name === 'Vänern' || name === 'Vättern'", "-filter-fields", "-simplify", "dp", "25%", "keep-shapes",
+    "-i", lakes, "-filter", `[${lakeNames.map((name) => `'${name}'`).join(", ")}].includes(name)`, "-filter-fields", "-simplify", "dp", "25%", "keep-shapes",
     "-o", join(work, "lakes.json"), "format=geojson",
   );
   mapshaper(

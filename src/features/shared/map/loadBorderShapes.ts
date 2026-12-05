@@ -9,7 +9,8 @@ export type BorderShapes = {
   borders: MultiLineString;
   // The lines between Sweden's landskap and between the US states (D69).
   regions: MultiLineString;
-  // Vänern and Vättern, drawn as water over the landskap lines that run into them (D71).
+  // Vänern, Vättern and the Great Lakes, drawn as water over the region lines that run into them
+  // (D71, D87).
   lakes: FeatureCollection;
 };
 
