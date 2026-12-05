@@ -263,6 +263,9 @@ Decided with the user, replacing D27's radius. A map question has no radius any 
 **D86 · Para ihop's result on the phone fits as the answer did** (2026-12-02)
 Decided with the user from a screenshot of the live night; reopens D67 for Para ihop. On a phone, a wrong pair's one-line "rätt: …" widened the left list and pushed the right one off the screen. The result keeps the two lists and the lines as the team drew them (D59), with rows exactly like the input's: a pair that scored lights up, both items and its line, without its points (the total stands below); a wrong pair stays as sent with its line grey, without ✕ or the right partner, which the TV shows. So whatever fit while answering fits on the result. Neither list's column can be widened by its text any more, on the input or the result. A list of the team's pairs, one row each, was built and dropped by the user, who preferred the drawn lines.
 
+**D87 · The Great Lakes drawn as water** (2026-12-05)
+Asked by the user for Lake Michigan, next to Chicago; all five Great Lakes (Superior, Michigan, Huron, Erie, Ontario) were added, on our recommendation, so the neighbours of Lake Michigan don't still look like land. They are drawn like Vänern and Vättern (D71), from the same Natural Earth 1:10m lakes, as water over the state lines, which now end at the shore; the border between the USA and Canada still runs across them, as it really does. The regions file grows from about 15 to 20 kB compressed. Scoring is unchanged: distances don't care what is land or water. Other lakes still are land, as D71 chose.
+
 ## Open questions
 
 - [ ] Convex document store fine, or Postgres (Supabase) with a keep-alive? (Leaning Convex, see D2.)
