@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { AnswerContent } from "@convex/answers/answerContent";
@@ -74,6 +74,19 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
   const drafts = useDraftSaver((content) => {
     saveDraft({ teamId, questionId, content }).catch(() => undefined);
   });
+  // A question that starts from an answer, a map's pin or a sort's shuffled order, counts it as it
+  // stands when the time runs out though the team never touched it: the phone saves it as the
+  // draft once, when it shows the question with nothing saved (D88).
+  const hasSavedStart = useRef(false);
+  useEffect(() => {
+    if (hasSavedStart.current || saved !== null || draft !== null || isQuestionLocked || isTimeOut) return;
+    const starting = startingAnswerOf(shown);
+    if (starting === null) return;
+    hasSavedStart.current = true;
+    // Convex keeps a save made offline until the phone is back, so this fails only when the server
+    // refuses it, such as a question no longer open, where trying again wouldn't help; it stays quiet.
+    saveDraft({ teamId, questionId, content: starting }).catch(() => undefined);
+  }, [saved, draft, isQuestionLocked, isTimeOut, shown, saveDraft, teamId, questionId]);
   // The registry pairs each type with its own input; TypeScript can't follow the lookup.
   const Input = answerInputs[shown.type] as unknown as AnyInput | null;
 

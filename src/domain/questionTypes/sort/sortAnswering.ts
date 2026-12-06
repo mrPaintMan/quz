@@ -20,7 +20,8 @@ export const sortAnswering: AnsweringRules<"sort", SortShown, SortRevealed> = {
   // The order is made by dragging items (D81).
   answeredByMoving: true,
   imageIds: () => [],
-  // The shuffled order can be sent as it is, though it is no draft until the team moves an item.
+  // The shuffled order can be sent as it is, and the phone saves it as the draft when it shows the
+  // question, so an untouched order counts when the time runs out (D88).
   startingAnswer: ({ items }) => ({ type: "sort", order: items }),
   isComplete: (shown, { order }) => isOrderOf(order, shown.items),
   // The points per item for each item in its right place.
