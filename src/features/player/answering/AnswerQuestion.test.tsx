@@ -171,12 +171,54 @@ describe("AnswerQuestion", () => {
     expect(screen.getByRole("button", { name: "B Norge" })).not.toHaveAttribute("aria-pressed", "true");
   });
 
-  it("can send the order a sort question starts from, without a draft", async () => {
+  describe("a question that starts from an answer (D88)", () => {
     const sortShown = { type: "sort" as const, items: ["Avatar", "Titanic"], firstLabel: "Äldst", lastLabel: "Nyast" };
-    render(<AnswerQuestion teamId={teamId} questionId={questionId} shown={sortShown} imageUrls={{}} secondsLeft={null} />);
-    await user().click(screen.getByRole("button", { name: "Skicka svar" }));
-    expect(mutations.sendAnswer).toHaveBeenCalledWith({ teamId, questionId, content: { type: "sort", order: ["Avatar", "Titanic"] } });
-    expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
+    const startingOrder = { type: "sort", order: ["Avatar", "Titanic"] };
+    const renderSort = (props: { isQuestionLocked?: boolean; isTimeOut?: boolean } = {}) => (
+      <AnswerQuestion teamId={teamId} questionId={questionId} shown={sortShown} imageUrls={{}} secondsLeft={30} {...props} />
+    );
+
+    it("saves the starting answer as the draft at once, so it counts untouched when the time runs out", () => {
+      const { rerender } = render(renderSort());
+      expect(mutations.saveAnswerDraft).toHaveBeenCalledExactlyOnceWith({ teamId, questionId, content: startingOrder });
+      rerender(renderSort());
+      expect(mutations.saveAnswerDraft).toHaveBeenCalledOnce();
+    });
+
+    it("can send the starting answer as it is", async () => {
+      render(renderSort());
+      await user().click(screen.getByRole("button", { name: "Skicka svar" }));
+      expect(mutations.sendAnswer).toHaveBeenCalledWith({ teamId, questionId, content: startingOrder });
+    });
+
+    it("never saves it over an answer already saved, such as before a reload", () => {
+      saved.mockReturnValue({ content: { type: "sort", order: ["Titanic", "Avatar"] }, isLocked: false });
+      render(renderSort());
+      expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
+    });
+
+    it("waits for the saved answer to load before deciding", () => {
+      saved.mockReturnValue(undefined);
+      render(renderSort());
+      expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
+    });
+
+    it("saves nothing once the server takes no more answers", () => {
+      render(renderSort({ isTimeOut: true }));
+      render(renderSort({ isQuestionLocked: true }));
+      expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
+    });
+
+    it("saves nothing for a type that starts empty", () => {
+      renderAnswer();
+      expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
+    });
+
+    it("keeps quiet when the save fails", () => {
+      mutations.saveAnswerDraft.mockRejectedValue(new Error("offline"));
+      render(renderSort());
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   it("offers nothing to send for a list, saying when its answers lock instead (D80)", () => {
