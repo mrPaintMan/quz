@@ -83,6 +83,8 @@ export function AnswerQuestion({ teamId, questionId, shown, imageUrls, secondsLe
     const starting = startingAnswerOf(shown);
     if (starting === null) return;
     hasSavedStart.current = true;
+    // Convex keeps a save made offline until the phone is back, so this fails only when the server
+    // refuses it, such as a question no longer open, where trying again wouldn't help; it stays quiet.
     saveDraft({ teamId, questionId, content: starting }).catch(() => undefined);
   }, [saved, draft, isQuestionLocked, isTimeOut, shown, saveDraft, teamId, questionId]);
   // The registry pairs each type with its own input; TypeScript can't follow the lookup.

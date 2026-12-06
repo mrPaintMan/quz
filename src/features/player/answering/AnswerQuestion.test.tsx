@@ -203,8 +203,12 @@ describe("AnswerQuestion", () => {
       expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
     });
 
-    it("saves nothing once the server takes no more answers", () => {
+    it("saves nothing once the server's time is out", () => {
       render(renderSort({ isTimeOut: true }));
+      expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
+    });
+
+    it("saves nothing once the question is locked", () => {
       render(renderSort({ isQuestionLocked: true }));
       expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
     });
@@ -214,9 +218,10 @@ describe("AnswerQuestion", () => {
       expect(mutations.saveAnswerDraft).not.toHaveBeenCalled();
     });
 
-    it("keeps quiet when the save fails", () => {
-      mutations.saveAnswerDraft.mockRejectedValue(new Error("offline"));
+    it("keeps quiet when the server refuses the save", async () => {
+      mutations.saveAnswerDraft.mockRejectedValue(new Error("Frågan tar inte emot svar."));
       render(renderSort());
+      await act(async () => {});
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
   });

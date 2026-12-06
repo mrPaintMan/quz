@@ -49,7 +49,8 @@ export const mapPinAnswering: AnsweringRules<"mapPin", MapPinShown, MapPinReveal
   revealsTeams: true,
   resultUsesReveal: true,
   imageIds: () => [],
-  // The pin starts where the map does, so a team that sends without moving answers the middle.
+  // The pin starts where the map does, so a team that never moves the map answers the middle, sent
+  // or left until the time runs out (D88).
   startingAnswer: ({ initialView }) => ({ type: "mapPin", pin: initialView.center }),
   isComplete: (_shown, { pin }) => pin !== null && Math.abs(pin.lat) <= 90 && Math.abs(pin.lng) <= 180,
   // The pin, by how far off it was, scoring its place's points among the closest.
